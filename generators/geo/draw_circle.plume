@@ -75,12 +75,14 @@ end
 
 /*
 Generate a circle or a disk to draw.
-Support $code(\0?disque), $code(\0?radius), $code(\0?diameter), $code(\0?rope), $code(\0?dotin) and $code(\0?bydef).
+Support $code(\0?disk), $code(\0?radius), $code(\0?diameter), $code(\0?rope), $code(\0?dotin) and $code(\0?bydef).
 */
-drawCircle: macro(?disque, ?radius, ?diameter, ?rope, ?dotin, ?bydef)
+// deprecated option: ?disque. Use ?disk
+drawCircle: macro(?disk, ?disque, ?radius, ?diameter, ?rope, ?dotin, ?bydef)
+	set disk = $ disk or disque
 	@QuestionFactory
 		parameters: do
-			disque: if disque
+			disk: if disk
 				$Choice(0, 1)
 			else
 				$Choice(0)
@@ -111,22 +113,22 @@ drawCircle: macro(?disque, ?radius, ?diameter, ?rope, ?dotin, ?bydef)
 			- $Range(40,  80)
 			- $Range(3,  8)
 		end
-		get: macro(letters, angle1, angle2, r, disque:, radius:)
+		get: macro(letters, angle1, angle2, r, disk:, radius:)
 			let _A, _B, _C = $letters
 
 			@Question(draw)
-				let name = if disque==1
+				let name = if disk==1
 					disque
 				else
 					cercle
 				end
-				let cname = if disque==1
+				let cname = if disk==1
 					D
 				else
 					C
 				end
 				description: if radius == 6
-					if disque == 1
+					if disk == 1
 						Placer $pages.formula($_A), puis l'ensemble des points situés à $pages.formula($r\0cm) ou moins de $pages.formula($_A).
 					else
 						Placer $pages.formula($_A), puis l'ensemble des points situés à exactement $pages.formula($r\0cm) de $pages.formula($_A).
@@ -151,7 +153,7 @@ drawCircle: macro(?disque, ?radius, ?diameter, ?rope, ?dotin, ?bydef)
 				let dotA = $figure2D.Vect2D(a: $angle1, r:1, ?deg)
 				let dotB = $ 2*center - dotA
 				let dotC =  $figure2D.Vect2D(a: $(angle1+angle2), r:1, ?deg)
-				let dotD = if disque==1
+				let dotD = if disk==1
 					if radius == 4
 						$ figure2D.Vect2D(a: angle1, r:0.5, ?deg)
 					else
@@ -170,7 +172,7 @@ drawCircle: macro(?disque, ?radius, ?diameter, ?rope, ?dotin, ?bydef)
 				end
 
 				figure: do
-					- $ figure2D.Circle(center, dotA, fill: disque==1 and "#aaa5")// fill should be in render
+					- $ figure2D.Circle(center, dotA, fill: disk==1 and "#aaa5")// fill should be in render
 					
 					if radius == 5 or radius == 4
 						- $ figure2D.Dot(center, label: _A, angle: (dotA-dotB).angle(), ?cross)

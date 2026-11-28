@@ -14,10 +14,14 @@ let DecimalRepresentation, getCompute from $import(./utils)
 
 /*
 Generate a power of a $ParamSet(Decimal), capped by $Param(Number, compute, empty).$newline
-Exposant may be between $Param(Number, minExposant, 0) and $Param(Number, maxExposant, 10)
-Support $code(\0?negativeExposant).$newline
+Exponent may be between $Param(Number, minExponent, 0) and $Param(Number, maxExponent, 10)
+Support $code(\0?negativeExponent). (deprecated options: minExposant, maxExposant, \0?negativeExposant)$newline
 */
-ref powN2: macro(Number minIndex:0, Number maxIndex:0, Number minFigures: 1, Number maxFigures: 1, figures:, Number minCompute: 0,Number  maxCompute: 10, compute:, Number minExposant: 0, Number maxExposant:10, ?negativeExposant)
+ref powN2: macro(Number minIndex:0, Number maxIndex:0, Number minFigures: 1, Number maxFigures: 1, figures:, Number minCompute: 0,Number  maxCompute: 10, compute:, Number minExposant: 0, Number maxExposant:10, Number minExponent: 0, Number maxExponent: 10, ?negativeExposant, ?negativeExponent)
+	// deprecated options: minExposant/maxExposant/?negativeExposant. Use minExponent/maxExponent/?negativeExponent
+	set minExponent = $ minExponent or minExposant
+	set maxExponent = $ maxExponent or maxExposant
+	set negativeExponent = $ negativeExponent or negativeExposant
 	if figures
 		set minFigures = $figures
 		set maxFigures = $figures
@@ -30,20 +34,20 @@ ref powN2: macro(Number minIndex:0, Number maxIndex:0, Number minFigures: 1, Num
 	@QuestionFactory
 		parameters: do
 			- $ Decimal(minFigures, maxFigures, minIndex, maxIndex)
-			- $ Range(minExposant, maxExposant)
+			- $ Range(minExponent, maxExponent)
 		end
 		validate: macro(x, y)
 			if not minCompute and not maxCompute
 				return $true
 			end
 
-			if negativeExposant
+			if negativeExponent
 				if x != 1 and x != 2 and x!= 4 and x!= 5 and x!= 8 and x!= 10 and x!= 16 and x!= 20
 					return $false
 				end
 			end
 
-			let const realCompute = if negativeExposant
+			let const realCompute = if negativeExponent
 				$ getCompute.pow(x, -y)
 			else
 				$ getCompute.pow(x, y)
@@ -53,12 +57,12 @@ ref powN2: macro(Number minIndex:0, Number maxIndex:0, Number minFigures: 1, Num
 		end
 		get: macro(x, y)
 			@Question(calcul)
-				instruction: if negativeExposant
+				instruction: if negativeExponent
 					$Node(^, $x, $Node(-, $y))
 				else
 					$Node(^, $x, $y)
 				end
-				ref solution: if negativeExposant
+				ref solution: if negativeExponent
 					$(x^(-y))
 				else
 					$(x^y)
@@ -75,7 +79,7 @@ ref powN2: macro(Number minIndex:0, Number maxIndex:0, Number minFigures: 1, Num
 							set mul = $Node(*, $x, $mul)
 						end
 
-						if negativeExposant
+						if negativeExponent
 							- $Node(/, 1, $Node(^, $x, $absy))
 							- $Node(/, 1, $mul)
 							- $Node(/, 1, $(x^absy))
@@ -84,12 +88,12 @@ ref powN2: macro(Number minIndex:0, Number maxIndex:0, Number minFigures: 1, Num
 						end
 					end
 				end
-				id: if negativeExposant
+				id: if negativeExponent
 					$x^(-$y)
 				else
 					$x^$y
 				end
-				compute: if negativeExposant
+				compute: if negativeExponent
 					$ getCompute.pow(x, -y)
 				else
 					$ getCompute.pow(x, y)
@@ -133,7 +137,7 @@ powZ2: macro(?fullSign, ...args)
 						set mul = $Node(*, $Node(-, $x), $mul)
 					end
 
-					if args.negativeExposant?
+					if args.negativeExponent? or args.negativeExposant?
 						- $Node(/, 1, $Node(^, $Node(-, $x), $absy))
 						- $Node(/, 1, $mul)
 						- $Node(/, 1, $((-x)^absy))
@@ -155,12 +159,14 @@ end
 /*
 Generate a division between two powers of the same base.$newline
 Flag $code(\0?frac) to print it as a fraction.$newline
-Support $code(\0?negativeExposant).
+Support $code(\0?negativeExponent). (deprecated: \0?negativeExposant)
 */
-powDivN2: macro(minDelta:1, maxDelta: 10, ?frac, ?negativeExposant, ...args)
+powDivN2: macro(minDelta:1, maxDelta: 10, ?frac, ?negativeExposant, ?negativeExponent, ...args)
+	// deprecated option: ?negativeExposant. Use ?negativeExponent
+	set negativeExponent = $ negativeExponent or negativeExposant
 	@QuestionFactory
 		parameters: do
-			- $ powN2(negativeExposant: negativeExposant, ...args)
+			- $ powN2(negativeExponent: negativeExponent, ...args)
 			- $ Range(minDelta, maxDelta)
 		end
 
@@ -177,7 +183,7 @@ powDivN2: macro(minDelta:1, maxDelta: 10, ?frac, ?negativeExposant, ...args)
 
 			@Question(calcul)
 				instruction: @Node($opp)
-					if negativeExposant
+					if negativeExponent
 						- @Node(^)
 							- $x
 							- $delta

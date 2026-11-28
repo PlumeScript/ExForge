@@ -152,12 +152,12 @@ $code(\0?rightGiven) to generate a right triangle where a given angle is 90° (t
 $code(\0?isoscelesHidden) to generate a non right isosceles triangle stated as a plain one — the sought angle equals one of the two given ones, so the isosceles fact is only discovered by the computation.
 $code(\0?isoscelesBase) to delegate to $code(SumAnglesTriangleIsoscelesBase) (combines with $code(\0?rightGiven)).
 $code(\0?isoscelesSummit) to delegate to $code(SumAnglesTriangleIsoscelesSummit) (combines with $code(\0?rightSought)).
-$code(\0?quelconque) to generate a plain triangle (not right, not isosceles).
+$code(\0?any) to generate a plain triangle (not right, not isosceles).
 */
-SumAnglesTriangle: macro(Number precision: 1, ?rightSought, ?rightGiven, ?isoscelesHidden, ?isoscelesBase, ?isoscelesSummit, ?quelconque)
+SumAnglesTriangle: macro(Number precision: 1, ?rightSought, ?rightGiven, ?isoscelesHidden, ?isoscelesBase, ?isoscelesSummit, ?any)
 	if isoscelesBase
-		if quelconque
-			raise quelconque is exclusive with the right and isosceles flags.
+		if any
+			raise any is exclusive with the right and isosceles flags.
 		end
 		if rightSought
 			raise isoscelesBase is exclusive with rightSought.
@@ -167,8 +167,8 @@ SumAnglesTriangle: macro(Number precision: 1, ?rightSought, ?rightGiven, ?isosce
 		end
 		$ SumAnglesTriangleIsoscelesBase(precision: precision, rightGiven: rightGiven)
 	elseif isoscelesSummit
-		if quelconque
-			raise quelconque is exclusive with the right and isosceles flags.
+		if any
+			raise any is exclusive with the right and isosceles flags.
 		end
 		if rightGiven
 			raise isoscelesSummit is exclusive with rightGiven.
@@ -186,13 +186,13 @@ SumAnglesTriangle: macro(Number precision: 1, ?rightSought, ?rightGiven, ?isosce
 				- $Choice(1, 2)
 			end
 			validate: macro(a1, r, l, rightPos)
-				if quelconque and (rightSought or rightGiven or isoscelesHidden)
-					raise quelconque is exclusive with the right and isosceles flags.
+				if any and (rightSought or rightGiven or isoscelesHidden)
+					raise any is exclusive with the right and isosceles flags.
 				end
 				if rightSought and (rightGiven or isoscelesHidden)
 					raise rightSought is exclusive with rightGiven and isoscelesHidden.
 				end
-				if quelconque
+				if any
 					let a1f = $ (a1 / precision).floor() * precision
 					let a2f = $ ((20 + (140 - a1f) * r/100)/precision).floor()*precision
 					let a3f = $ 180-a1f-a2f

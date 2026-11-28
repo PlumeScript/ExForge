@@ -20,11 +20,13 @@ Generate a $formula(abcd...) reduction exercice.
 	- $Param(Number, variables, 1) to set number of differents variables.
 	- $Param(Number, orphans, 1) to set number of differents non-variables factors.
 	- $Param(Number, minPower, 1), $Param(Number, maxPower, 1) to min/max exposant.
-	- $Param(Bool, \0?negativeExposant, false) allow negative exposant
+	- $Param(Bool, \0?negativeExponent, false) allow negative exponents (deprecated option: \0?negativeExposant)
 	- $Param(Bool, \0?negativeFactor, false) allow negative factors (orphans only)
 end
 */
-ref reduceMul: macro(Number factors: 2, Number variables: 1, Number orphans: 1, Number minPower: 1, Number maxPower: 1, style: classic, ?negativeFactor, ?negativeExposant)
+ref reduceMul: macro(Number factors: 2, Number variables: 1, Number orphans: 1, Number minPower: 1, Number maxPower: 1, style: classic, ?negativeFactor, ?negativeExposant, ?negativeExponent)
+	// deprecated option: ?negativeExposant. Use ?negativeExponent
+	set negativeExponent = $ negativeExponent or negativeExposant
 	if variables + orphans > factors
 		raise To few factors (currently: `$factors`) for `$variables`  variables and `$orphans`  orphans.
 	end
@@ -33,7 +35,7 @@ ref reduceMul: macro(Number factors: 2, Number variables: 1, Number orphans: 1, 
 		parameters: do
 			for i in seq(factors)
 				- $ Range(minPower, maxPower)
-				- if negativeExposant
+				- if negativeExponent
 					$Choice(+, -)
 				else
 					$Choice(+)

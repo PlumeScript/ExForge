@@ -158,7 +158,7 @@ ref SumAnglesTriangleIsoscelesBase: macro(Number precision: 1, hiddenIn:, ?right
 end
 
 /*
-Generate a sum of the angles of a triangle proof\: two angles are given and the third is asked; the triangle can be hidden in $code(hiddenIn) (the 90°/45° angles of the shape are not stated).
+Generate a sum of the angles of a triangle proof\: two angles are given and the third is asked; the triangle can be hidden in $code(hiddenIn) (the 90°/45° angles of the shape are not stated).$newline
 @InfosList
 	- $code(\0?rightSought)\: generate a right triangle where the sought angle is 90° (the right angle is not stated) — $code(hiddenIn) must stay $code(triangle).
 	- $code(\0?rightGiven)\: generate a right triangle where a given angle is 90° (the premise says « triangle rectangle en A/C », the 90° angle is not a hypothesis) — $code(hiddenIn) must stay $code(triangle).

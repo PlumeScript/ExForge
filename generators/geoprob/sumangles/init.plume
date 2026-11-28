@@ -22,8 +22,6 @@ let shuffleList from $import(../utils)
 
 /*
 Generate a sum of the angles proof on an isosceles triangle\: the equal base angles are given and the summit angle is asked; the isosceles triangle can be hidden in $code(hiddenIn).$newline
-$Param(Number, precision, 1) the angles are multiples of it (in degrees).
-$Param(String, hiddenIn, triangle) the shape that hides the isosceles triangle\: $code(rhombus) (two sides and the diagonal, the summit is a corner of the rhombus), $code(square) (the summit is a corner of the square, 90°) and $code(squareDiag) (the summit is the intersection of the diagonals, 90°) — and $code(triangle) the plain isosceles triangle (the default). A list draws one of its values.
 $code(\0?rightSought) to generate a right isosceles triangle (the sought summit angle is 90°, base angles 45°) — forced by $code(hiddenIn\: square) and $code(hiddenIn\: squareDiag).
 The equilateral case (the 60° base angles) is rejected.
 */
@@ -87,8 +85,6 @@ end
 
 /*
 Generate a sum of the angles proof on an isosceles triangle\: the summit angle is given and one of the two equal base angles is asked; the isosceles triangle can be hidden in $code(hiddenIn).$newline
-$Param(Number, precision, 1) the angles are multiples of it (in degrees).
-$Param(String, hiddenIn, triangle) the shape that hides the isosceles triangle\: $code(rhombus) (two sides and the diagonal, the summit is a corner of the rhombus), $code(square) (the summit is a corner of the square, 90°) and $code(squareDiag) (the summit is the intersection of the diagonals, 90°) — and $code(triangle) the plain isosceles triangle (the default). A list draws one of its values.
 $code(\0?rightGiven) to generate a right isosceles triangle (the given summit angle is 90°, base angles 45°) — forced by $code(hiddenIn\: square) and $code(hiddenIn\: squareDiag).
 */
 ref SumAnglesTriangleIsoscelesBase: macro(Number precision: 1, hiddenIn:, ?rightGiven)
@@ -162,15 +158,15 @@ ref SumAnglesTriangleIsoscelesBase: macro(Number precision: 1, hiddenIn:, ?right
 end
 
 /*
-Generate a sum of the angles of a triangle proof\: two angles are given and the third is asked; the triangle can be hidden in $code(hiddenIn) (the 90°/45° angles of the shape are not stated).$newline
-$Param(Number, precision, 1) the angles are multiples of it (in degrees).
-$Param(String, hiddenIn, triangle) the shape that hides the triangle\: $code(rectangle) (the triangle is a corner of the rectangle, the 90° is hidden), $code(rhombus) (the triangle is cut by the diagonals, the 90° is hidden), $code(height) (the triangle is cut by an altitude, the 90° is hidden), $code(square), $code(squareDiag) and $code(heightIso) (a 45°/45°/90° right isosceles triangle), $code(parallelogram) (all the angles are free, the triangle is cut by a diagonal) — and $code(triangle) the plain triangle (the default). A list draws one of its values.
-$code(\0?rightSought) to generate a right triangle where the sought angle is 90° (the right angle is not stated) — $code(hiddenIn) must stay $code(triangle).
-$code(\0?rightGiven) to generate a right triangle where a given angle is 90° (the premise says « triangle rectangle en A/C », the 90° angle is not a hypothesis) — $code(hiddenIn) must stay $code(triangle).
-$code(\0?isoscelesHidden) to generate a non right isosceles triangle stated as a plain one — the sought angle equals one of the two given ones, so the isosceles fact is only discovered by the computation — $code(hiddenIn) must stay $code(triangle).
-$code(\0?isoscelesBase) to delegate to $code(SumAnglesTriangleIsoscelesBase) (combines with $code(\0?rightGiven)).
-$code(\0?isoscelesSummit) to delegate to $code(SumAnglesTriangleIsoscelesSummit) (combines with $code(\0?rightSought)).
-$code(\0?any) to generate a plain triangle (not right, not isosceles); it combines with $code(hiddenIn\: parallelogram).
+Generate a sum of the angles of a triangle proof\: two angles are given and the third is asked; the triangle can be hidden in $code(hiddenIn) (the 90°/45° angles of the shape are not stated).
+@InfosList
+	- $code(\0?rightSought)\: generate a right triangle where the sought angle is 90° (the right angle is not stated) — $code(hiddenIn) must stay $code(triangle).
+	- $code(\0?rightGiven)\: generate a right triangle where a given angle is 90° (the premise says « triangle rectangle en A/C », the 90° angle is not a hypothesis) — $code(hiddenIn) must stay $code(triangle).
+	- $code(\0?isoscelesHidden)\: generate a non right isosceles triangle stated as a plain one — the sought angle equals one of the two given ones, so the isosceles fact is only discovered by the computation — $code(hiddenIn) must stay $code(triangle).
+	- $code(\0?isoscelesBase)\: delegate to $code(SumAnglesTriangleIsoscelesBase) (combines with $code(\0?rightGiven)).
+	- $code(\0?isoscelesSummit)\: delegate to $code(SumAnglesTriangleIsoscelesSummit) (combines with $code(\0?rightSought)).
+	- $code(\0?any)\: generate a plain triangle (not right, not isosceles); it combines with $code(hiddenIn\: parallelogram).
+end
 */
 SumAnglesTriangle: macro(Number precision: 1, hiddenIn:, ?rightSought, ?rightGiven, ?isoscelesHidden, ?isoscelesBase, ?isoscelesSummit, ?any)
 	if isoscelesBase

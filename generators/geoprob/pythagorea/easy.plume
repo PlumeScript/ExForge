@@ -13,6 +13,10 @@ let PythagoreaDirect1 from $import(./standard)
 let pages = $import(pages) // Should be in render
 let m = macro(x) $pages.formula($x, processor: ascii)
 
+/*
+Turn a $code(PythagoreaDirect1/2) question into a formula one\: the same exercise, but the answer is only the Pythagorean equality of the situation.$newline
+$posParam(Generator, sourceGenerator, 1) the source question generator (a $code(PythagoreaDirect1/2) or a $code(PythagoreaIsoscelesDirect1/2)).
+*/
 PythagoreaDirectFormula: macro(sourceGenerator)
 	@QuestionFactory
 		parameters: do
@@ -35,8 +39,10 @@ PythagoreaDirectFormula: macro(sourceGenerator)
 	end
 end
 
-// More or less a copy of eqnPythagorea
-
+/*
+Turn a $code(PythagoreaDirect1/2) question into a computation one\: the same exercise, but the Pythagorean equality is stated and the answer is its numerical resolution.$newline
+$posParam(Generator, sourceGenerator, 1) the source question generator (a $code(PythagoreaDirect1/2) or a $code(PythagoreaIsoscelesDirect1/2)).
+*/
 PythagoreaDirect1Solving: macro(sourceGenerator)
 	@QuestionFactory
 		parameters: do

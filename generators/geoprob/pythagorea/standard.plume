@@ -22,10 +22,6 @@ let FactNumberCls from $import(../../../core/utils/factNumber)
 
 /*
 Generate a Pythagorean theorem proof\: the right triangle hidden in $code(hiddenIn) has its two legs given and the hypotenuse is asked.$newline
-$Param(Number, approx, empty) the number of digits the answer is rounded to (no rounding when empty).
-$Param(String, unit, cm) the unit of the lengths (a list draws one).
-$Param(String, hiddenIn, triangle) the shape that hides the right triangle\: $code(triangle), $code(rectangle), $code(rhombus), $code(height), $code(heightIso) (a list draws one).
-$code(\0?easy) and $code(\0?medium) lower the range of the values.
 $code(\0?rational) to draw a Pythagorean triplet (a multiple of 3-4-5) instead of two integers.
 */
 PythagoreaDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational)
@@ -98,10 +94,6 @@ end
 
 /*
 Generate a Pythagorean theorem proof\: the right triangle hidden in $code(hiddenIn) has a leg and the hypotenuse given, the other leg is asked.$newline
-$Param(Number, approx, empty) the number of digits the answer is rounded to (no rounding when empty).
-$Param(String, unit, cm) the unit of the lengths (a list draws one).
-$Param(String, hiddenIn, triangle) the shape that hides the right triangle\: $code(triangle), $code(rectangle), $code(rhombus), $code(height), $code(heightIso) (a list draws one).
-$code(\0?easy) and $code(\0?medium) lower the range of the values.
 $code(\0?rational) to draw a Pythagorean triplet (a multiple of 3-4-5) instead of two integers.
 */
 PythagoreaDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational)
@@ -173,11 +165,7 @@ PythagoreaDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational)
 end
 
 /*
-Generate a Pythagorean theorem proof on a right isosceles triangle hidden in $code(hiddenIn)\: a leg is given and the hypotenuse (an irrational length) is asked.$newline
-$Param(Number, approx, empty) the number of digits the answer is rounded to (no rounding when empty).
-$Param(String, unit, cm) the unit of the lengths (a list draws one).
-$Param(String, hiddenIn, triangle) the shape that hides the right isosceles triangle\: $code(triangle), $code(square), $code(squareDiag) (a list draws one).
-$code(\0?easy) and $code(\0?medium) lower the range of the values.
+Generate a Pythagorean theorem proof on a right isosceles triangle hidden in $code(hiddenIn)\: a leg is given and the hypotenuse (an irrational length) is asked.
 */
 PythagoreaIsoscelesDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium)
 	@QuestionFactory
@@ -240,11 +228,7 @@ PythagoreaIsoscelesDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium)
 end
 
 /*
-Generate a Pythagorean theorem proof on a right isosceles triangle hidden in $code(hiddenIn)\: the hypotenuse (an irrational length) is given and a leg is asked.$newline
-$Param(Number, approx, empty) the number of digits the answer is rounded to (no rounding when empty).
-$Param(String, unit, cm) the unit of the lengths (a list draws one).
-$Param(String, hiddenIn, triangle) the shape that hides the right isosceles triangle\: $code(triangle), $code(square), $code(squareDiag) (a list draws one).
-$code(\0?easy) and $code(\0?medium) lower the range of the values.
+Generate a Pythagorean theorem proof on a right isosceles triangle hidden in $code(hiddenIn)\: the hypotenuse (an irrational length) is given and a leg is asked.
 */
 PythagoreaIsoscelesDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium)
 	@QuestionFactory
@@ -307,12 +291,7 @@ PythagoreaIsoscelesDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium)
 end
 
 /*
-Generate a Pythagorean theorem proof on a right triangle with its circumcenter:
-the radius (half the hypotenuse) and a leg are given, the other leg is asked;
-the student must double the radius to recover the hypotenuse first.$newline
-$Param(Number, approx, empty) the number of digits the answer is rounded to (no rounding when empty).
-$Param(String, unit, cm) the unit of the lengths (a list draws one).
-$code(\0?easy) and $code(\0?medium) lower the range of the values.
+Generate a Pythagorean theorem proof on a right triangle with its circumcenter\: the radius (half the hypotenuse) and a leg are given, the other leg is asked; the student must double the radius to recover the hypotenuse first.
 */
 PythagoreaCirc1: macro(approx:, unit:\s, ?easy, ?medium)
 	@QuestionFactory
@@ -392,12 +371,7 @@ PythagoreaCirc1: macro(approx:, unit:\s, ?easy, ?medium)
 end
 
 /*
-Generate a Pythagorean theorem proof on a right triangle with its circumcenter:
-the two legs are given and the radius (half the hypotenuse) is asked; the
-student must halve the hypotenuse found after Pythagoras.$newline
-$Param(Number, approx, empty) the number of digits the answer is rounded to (no rounding when empty).
-$Param(String, unit, cm) the unit of the lengths (a list draws one).
-$code(\0?easy) and $code(\0?medium) lower the range of the values.
+Generate a Pythagorean theorem proof on a right triangle with its circumcenter\: the two legs are given and the radius (half the hypotenuse) is asked; the student must halve the hypotenuse found after Pythagoras.
 */
 PythagoreaCirc2: macro(approx:, unit:\s, ?easy, ?medium)
 	@QuestionFactory

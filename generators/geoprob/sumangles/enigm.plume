@@ -19,7 +19,7 @@ let shuffleList from $import(../utils)
 
 /*
 Turn a $code(SumAnglesTriangle) question into a yes/no one\: the same exercise, but the question asks whether the triangle is right-angled — the answer is given by the computed missing angle.$newline
-The source should be a plain triangle generator: $code(SumAnglesTriangle(\0?rightSought)) yields the yes answer, $code(SumAnglesTriangle(\0?any)) the no answer.
+$posParam(Generator, sourceGenerator, 1) the source question generator — a plain triangle\: $code(SumAnglesTriangle(\0?rightSought)) yields the yes answer, $code(SumAnglesTriangle(\0?any)) the no answer.
 A statement that already says the answer — a right angle in the premise or in the hypotheses, or two equal given angles (a visible isosceles triangle) — is rejected.
 */
 SumAnglesTriangleRectangleEnigm: macro(sourceGenerator)
@@ -79,7 +79,7 @@ end
 
 /*
 Turn a $code(SumAnglesTriangle) question into a yes/no one\: the same exercise, but the question asks whether the triangle is isosceles — the answer is given by the computed missing angle.$newline
-The source should be a plain triangle generator: the yes answer comes from a third angle equal to one of the two given ones, e.g. $code(SumAnglesTriangle(\0?isoscelesHidden)); $code(SumAnglesTriangle(\0?any)) yields the no answer.
+$posParam(Generator, sourceGenerator, 1) the source question generator — a plain triangle\: the yes answer comes from a third angle equal to one of the two given ones, e.g. $code(SumAnglesTriangle(\0?isoscelesHidden)); $code(SumAnglesTriangle(\0?any)) yields the no answer.
 A statement that already says the answer — an isosceles (or equilateral) triangle in the premise, or two equal given angles — is rejected.
 */
 SumAnglesTriangleIsoscelesEnigm: macro(sourceGenerator)
@@ -159,7 +159,6 @@ end
 
 /*
 Generate a yes/no sum of the angles proof on a parallelogram\: the two angles of the triangle cut by a diagonal are given, the third (the angle of the parallelogram) is computed, and the question asks whether the parallelogram is a rectangle — the answer is given by the computed angle (a parallelogram is a rectangle iff one of its angles is right).$newline
-$Param(Number, precision, 1) the angles are multiples of it (in degrees).
 $code(\0?no) to generate a no answer (the computed angle is not 90°); the default is a yes answer.
 */
 SumAnglesParallelogramRectangleEnigm: macro(Number precision: 1, ?no)
@@ -245,7 +244,6 @@ end
 
 /*
 Generate a yes/no sum of the angles proof on a parallelogram\: two angles of the triangle cut by a diagonal are given, the third is computed, and the question asks whether the parallelogram is a rhombus — the answer is given by the computed angle (a parallelogram is a rhombus iff the diagonal triangle is isosceles, i.e. the computed angle equals the given one at the base).$newline
-$Param(Number, precision, 1) the angles are multiples of it (in degrees).
 $code(\0?no) to generate a no answer (the computed angle differs from the given one at the base); the default is a yes answer.
 */
 SumAnglesParallelogramLosangeEnigm: macro(Number precision: 1, ?no)
@@ -330,7 +328,6 @@ end
 
 /*
 Generate a yes/no sum of the angles proof on a parallelogram\: two angles of the triangle cut by a diagonal are given, the third is computed, and the question asks whether the parallelogram is a square — the answer is given by the computed angle (a parallelogram is a square iff the diagonal triangle is a 45°/45°/90° right isosceles triangle).$newline
-$Param(Number, precision, 1) the angles are multiples of it (in degrees).
 $code(\0?no) to generate a no answer (the triangle is not right isosceles); the default is a yes answer.
 */
 SumAnglesParallelogramSquareEnigm: macro(Number precision: 1, ?no)

@@ -142,6 +142,8 @@ let version = v0.10.0
 			end
 			// Opt-in: the subgenerators key in the generator init activates the documentation
 			// of the generators nested in its subfolders (no side effect on the others).
+			// Only the top-level keys of the subfolder init (the generators) are documented:
+			// the helpers stay out of the doc, in the utils files of the subfolder (skipped).
 			if source.subgenerators?
 				for subFolder in generator.getChildren()
 					if subFolder.isDirectory()

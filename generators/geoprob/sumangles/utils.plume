@@ -5,9 +5,176 @@ Copyright © Erwan Barbedor
 Licensed under the MIT License — see LICENSE for details.
 */
 
+let pages = $import(pages) // Should be in render
+let m = macro(x) $pages.formula($x, processor: ascii)
 
 ref hat: macro(A, B, C)
 	\\widehat{$A$B$C}
+end
+
+// The sum of the angles of a triangle, solving for the angle at the
+// `pos`-th vertex: hatA/hatB/hatC are the names of the angles at the first,
+// second and third vertex, vA/vB/vC their values (the sought value included).
+ref solveSumAnglesSought: macro(hatA, hatB, hatC, pos, vA, vB, vC)
+	let sHat = $empty
+	let v1 = $empty
+	let v2 = $empty
+	let vs = $empty
+	let l2 = $empty
+	if pos == 1
+		set sHat = $hatA
+		set v1 = $vB
+		set v2 = $vC
+		set vs = $vA
+		set l2 = $sHat + $v1 + $v2
+	elseif pos == 2
+		set sHat = $hatB
+		set v1 = $vA
+		set v2 = $vC
+		set vs = $vB
+		set l2 = $v1 + $sHat + $v2
+	else
+		set sHat = $hatC
+		set v1 = $vA
+		set v2 = $vB
+		set vs = $vC
+		set l2 = $v1 + $v2 + $sHat
+	end
+	type: eqn
+	- do
+		l: $hatA + $hatB + $hatC
+		r: 180
+	end
+	- do
+		l: $l2
+		r: 180
+	end
+	- do
+		l: $(v1+v2) + $sHat
+		r: 180
+	end
+	- do
+		l: $(v1+v2) + $sHat - $(v1+v2)
+		r: $(180-v1-v2)
+	end
+	- do
+		l: $sHat
+		r: $vs
+	end
+end
+
+// The figure that hides the plain triangle of a sumangles question:
+// t1/t2/t3 are the vertices of the hidden triangle (the fixed angle, if any,
+// is at t2), intro is the premise sentence, and mode is "plain" (all the
+// angles free, as on a bare triangle), "right" (the angle at t2 is the 90°
+// hidden in the shape, the two other angles are free), "iso45" (the angle at
+// t2 is 90° and the two other angles are 45°) or "any" (a parallelogram:
+// all the angles free, the triangle is cut by a diagonal).
+makeHiddenSumTriangle: macro(hiddenIn, L0, L1, L2, L3, L4)
+	if hiddenIn == "rectangle"
+		do
+			mode: right
+			t1: $L0
+			t2: $L1
+			t3: $L2
+			intro: Soit $m($L0$L1$L2$L3) un rectangle
+		end
+	elseif hiddenIn == "rhombus"
+		do
+			mode: right
+			t1: $L0
+			t2: $L4
+			t3: $L1
+			intro: Soit $m($L0$L1$L2$L3) un losange et $m($L4) l'intersection de ses diagonales
+		end
+	elseif hiddenIn == "height"
+		do
+			mode: right
+			t1: $L0
+			t2: $L3
+			t3: $L2
+			intro: Soit $m($L0$L1$L2) un triangle et $m($L0$L3) la hauteur issue de $m($L0)
+		end
+	elseif hiddenIn == "square"
+		do
+			mode: iso45
+			t1: $L0
+			t2: $L1
+			t3: $L2
+			intro: Soit $m($L0$L1$L2$L3) un carré
+		end
+	elseif hiddenIn == "squareDiag"
+		do
+			mode: iso45
+			t1: $L0
+			t2: $L4
+			t3: $L2
+			intro: Soit $m($L0$L1$L2$L3) un carré et $m($L4) l'intersection de ses diagonales
+		end
+	elseif hiddenIn == "heightIso"
+		do
+			mode: iso45
+			t1: $L0
+			t2: $L3
+			t3: $L2
+			intro: Soit $m($L0$L1$L2) un triangle isocèle en $m($L0) et $m($L0$L3) la hauteur issue de $m($L0)
+		end
+	elseif hiddenIn == "parallelogram"
+		do
+			mode: any
+			t1: $L0
+			t2: $L1
+			t3: $L2
+			intro: Soit $m($L0$L1$L2$L3) un parallélogramme
+		end
+	elseif hiddenIn == "triangle" or not hiddenIn
+		do
+			mode: plain
+			t1: $L0
+			t2: $L1
+			t3: $L2
+			intro: Soit $m($L0$L1$L2) un triangle
+		end
+	else
+		raise Unknown hiddenIn mode "$hiddenIn".
+	end
+end
+
+// The figure that hides the isosceles triangle of a sumangles question:
+// the summit is at `apex`, the two base angles at `base1`/`base2`, and
+// `intro` is the premise sentence.
+makeHiddenIsoSumTriangle: macro(hiddenIn, L0, L1, L2, L3, L4)
+	if hiddenIn == "rhombus"
+		do
+			apex: $L0
+			base1: $L1
+			base2: $L3
+			intro: Soit $m($L0$L1$L2$L3) un losange
+		end
+	elseif hiddenIn == "square"
+		do
+			apex: $L0
+			base1: $L1
+			base2: $L3
+			intro: Soit $m($L0$L1$L2$L3) un carré
+		end
+	elseif hiddenIn == "squareDiag"
+		do
+			apex: $L4
+			base1: $L0
+			base2: $L2
+			intro: Soit $m($L0$L1$L2$L3) un carré et $m($L4) l'intersection de ses diagonales
+		end
+	elseif hiddenIn == "triangle" or not hiddenIn
+		do
+			apex: $L0
+			base1: $L1
+			base2: $L2
+			intro: Soit $m($L0$L1$L2) un triangle isocèle en $m($L0)
+		end
+	else
+		raise Unknown hiddenIn mode "$hiddenIn".
+	end
 end
 
 solveSumAngles: macro(A, B, C, BAC, ABC, ACB)

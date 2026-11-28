@@ -20,6 +20,9 @@ Common parameters:
 end
 ]end
 
+// Opt-in for makedoc: document the generators nested in the subfolders.
+subgenerators: true
+
 for folder in os.Path(".").walk()
 	if folder.isDirectory()
 		...folder.import()

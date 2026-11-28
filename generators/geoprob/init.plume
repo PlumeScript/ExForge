@@ -13,7 +13,8 @@ Common parameters:
 @InfosList
 	- $code(approx) is the number of digits the answer is rounded to (no rounding when empty).
 	- $code(unit) is the unit of the lengths: a value, or a list of values to draw one.
-	- $code(hiddenIn) is the shape that hides the right triangle\: $code(triangle), $code(rectangle), $code(rhombus), $code(height) — and $code(square) for the isosceles generators. A list draws one of its values.
+	- $code(hiddenIn) is the shape that hides the right triangle\: $code(triangle), $code(rectangle), $code(rhombus), $code(height), $code(heightIso) (the altitude of an isosceles triangle), $code(centreCirc) (the center of the circumcircle) — and $code(square), $code(squareDiag) for the isosceles generators. A list draws one of its values.
+	- The $code(PythagoreaChaslesMidFirst/Last) wrappers turn a half segment into its whole (or the whole into its half) around a figure midpoint, selected by $code(midIn)\: $code(heightIso), $code(rhombus), $code(squareDiag).
 	- $code(precision) is the step (in degrees) the angle measures are multiples of.
 	- $code(\0?easy) and $code(\0?medium) lower the range of the values (default is the widest range).
 end

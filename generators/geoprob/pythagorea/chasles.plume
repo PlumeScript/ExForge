@@ -15,6 +15,7 @@ let shuffleList from $import(../utils)
 
 let s from $import(../../../core/utils/expression)
 
+let midpointData from $import(./utils)
 let pages = $import(pages) // Should be in render
 let m = macro(x) $pages.formula($x, processor: ascii)
 
@@ -232,3 +233,184 @@ PythagoreaChaslesLast: macro(sourceGenerator)
 		end
 	end
 end
+
+/*
+Chasles midpoint variant, first step: one of the given lengths is a half segment
+whose midpoint is a key point of the figure (the foot of the altitude of an
+isosceles triangle, the intersection of the diagonals of a rhombus or a square);
+the whole segment is given instead, so the student must halve it before using
+Pythagoras.$newline
+$Param(Generator, sourceGenerator) the source question generator (a
+$code(PythagoreaDirect1/2) or a $code(PythagoreaIsoscelesDirect1/2) whose figure
+carries the midpoint).
+$Param(String, midIn, heightIso) the figure that carries the midpoint:
+$code(heightIso), $code(rhombus) or $code(squareDiag); a single string that
+must match the source $code(hiddenIn) (it is not drawn).
+*/
+PythagoreaChaslesMidFirst: macro(sourceGenerator, midIn: heightIso)
+	@QuestionFactory
+		parameters: do
+			- $sourceGenerator
+		end
+		hyperParameters: do
+			- $Range(1, 100)
+		end
+		get: macro(source, shuffleSeed)
+			let L0, L1, L2, L3, L4 = $source.letters
+			let md = $ midpointData(midIn, L0, L1, L2, L3, L4)
+
+			let hys0 = $Table()
+			let eqns = $Table()
+			let found = 0
+			for h in source.hypotheses
+				if h.type == "length" and h.name == md.half1
+					set found = 1
+					let nh = do
+						name: $md.whole1
+						value: $(2*h.value)
+						type: length
+					end
+					run $ Table.append(hys0, nh)
+					let e1 = do
+						l: $md.half1
+						r: \\frac{$md.whole1}{2}
+					end
+					let e2 = do
+						l: $(h.value)
+						r: $(s(2*h.value)/s(2))
+					end
+					run $ Table.append(eqns, e1)
+					run $ Table.append(eqns, e2)
+				elseif h.type == "length" and h.name == md.half2
+					set found = 1
+					let nh = do
+						name: $md.whole2
+						value: $(2*h.value)
+						type: length
+					end
+					run $ Table.append(hys0, nh)
+					let e1 = do
+						l: $md.half2
+						r: \\frac{$md.whole2}{2}
+					end
+					let e2 = do
+						l: $(h.value)
+						r: $(s(2*h.value)/s(2))
+					end
+					run $ Table.append(eqns, e1)
+					run $ Table.append(eqns, e2)
+				else
+					run $ Table.append(hys0, h)
+				end
+			end
+			if found == 0
+				raise No half segment is given in the source hypotheses.
+			end
+
+			let hys = $ shuffleList(hys0, shuffleSeed)
+
+			let sent = $Table()
+			run $ Table.append(sent, md.sentence)
+			for line in source.steps[1]
+				run $ Table.append(sent, line)
+			end
+
+			@Question(demonstration)
+				unit: $source.unit
+				approx: $source.approx
+				premise: $source.premise
+				hypotheses: $hys
+				target: $source.target
+				letters: $source.letters
+				steps: do
+					- do
+						type: sentence
+						...sent
+					end
+					- do
+						type: eqn
+						...eqns
+					end
+					for i in seq(2, len(source.steps))
+						let st = $source.steps[i]
+						- $st
+					end
+				end
+			end
+		end
+	end
+end
+
+/*
+Chasles midpoint variant, last step: the sought length is a half segment whose
+midpoint is a key point of the figure (the foot of the altitude of an isosceles
+triangle, the intersection of the diagonals of a rhombus or a square); the whole
+segment is asked instead, so the student must double the half found after using
+Pythagoras.$newline
+$Param(Generator, sourceGenerator) the source question generator (a
+$code(PythagoreaDirect1/2) or a $code(PythagoreaIsoscelesDirect1/2) whose figure
+carries the midpoint, the target being the half segment).
+$Param(String, midIn, heightIso) the figure that carries the midpoint:
+$code(heightIso), $code(rhombus) or $code(squareDiag); a single string that
+must match the source $code(hiddenIn) (it is not drawn).
+*/
+PythagoreaChaslesMidLast: macro(sourceGenerator, midIn: heightIso)
+	@QuestionFactory
+		parameters: do
+			- $sourceGenerator
+		end
+		get: macro(source)
+			let L0, L1, L2, L3, L4 = $source.letters
+			let md = $ midpointData(midIn, L0, L1, L2, L3, L4)
+
+			let t = $source.target
+			let tname = $empty
+			let tvalue = $empty
+			if t.name == md.half1
+				set tname = $md.whole1
+				set tvalue = $(2*t.value)
+			elseif t.name == md.half2
+				set tname = $md.whole2
+				set tvalue = $(2*t.value)
+			end
+			if not tname
+				raise The target is not a half segment of the figure.
+			end
+
+			let e1 = do
+				l: $tname
+				r: 2\\times $t.name
+			end
+			let e2 = do
+				l: $tname
+				r: $(s(2)*s(t.value))
+			end
+
+			@Question(demonstration)
+				unit: $source.unit
+				approx: $source.approx
+				premise: $source.premise
+				hypotheses: $source.hypotheses
+				target: do
+					name: $tname
+					type: $t.type
+					value: $tvalue
+				end
+				letters: $source.letters
+				steps: do
+					...source.steps
+					- do
+						type: sentence
+						- $md.sentence
+					end
+					- do
+						type: eqn
+						- $e1
+						- $e2
+					end
+				end
+			end
+		end
+	end
+end
+

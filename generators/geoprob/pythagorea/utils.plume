@@ -237,6 +237,48 @@ solveIsoscelesDirectPythagorea2: macro(A, B, C, AB, BC, AB2)
 	end
 end
 
+// The midpoint data of the "middle" figures: the segments halved by the key
+// point of the figure (foot of the altitude in an isosceles triangle,
+// intersection of the diagonals of a rhombus or a square, center of the
+// circumcircle of a right triangle), the corresponding whole segments and the
+// sentence that justifies the midpoint.
+ref midpointData: macro(midIn, L0, L1, L2, L3, L4)
+	if midIn == "heightIso"
+		do
+			half1: $L3$L2
+			whole1: $L1$L2
+			sentence: Comme le triangle $m($L0$L1$L2) est isocèle en $m($L0) et $m($L0$L3) est la hauteur issue de $m($L0), $m($L3) est le milieu de $m([$L1$L2]).
+			half2: $empty
+			whole2: $empty
+		end
+	elseif midIn == "rhombus"
+		do
+			half1: $L4$L0
+			whole1: $L0$L2
+			half2: $L4$L1
+			whole2: $L1$L3
+			sentence: Comme $m($L0$L1$L2$L3) est un losange, ses diagonales se coupent en leur milieu : $m($L4) est le milieu de $m([$L0$L2]) et de $m([$L1$L3]).
+		end
+	elseif midIn == "squareDiag"
+		do
+			half1: $L4$L0
+			whole1: $L0$L2
+			half2: $L4$L1
+			whole2: $L1$L3
+			sentence: Comme $m($L0$L1$L2$L3) est un carré, ses diagonales se coupent en leur milieu : $m($L4) est le milieu de $m([$L0$L2]) et de $m([$L1$L3]).
+		end
+	elseif midIn == "centreCirc"
+		do
+			half1: $L0$L3
+			whole1: $L1$L2
+			sentence: Comme le triangle $m($L0$L1$L2) est rectangle en $m($L0), le centre $m($L3) du cercle circonscrit est le milieu de $m([$L1$L2]).
+			half2: $empty
+			whole2: $empty
+		end
+	else
+		raise Unknown midpoint mode "$midIn".
+	end
+end
 // A right isosceles triangle: the two legs are equal (right angle at `right`)
 makeHiddenIsoscelesTriangle: macro(hiddenIn, L0, L1, L2, L3, L4)
 	if hiddenIn == "square"
@@ -301,6 +343,25 @@ makeHiddenTriangle: macro(hiddenIn, L0, L1, L2, L3, L4)
 			hyp: $L2
 			intro: Soit $m($L0$L1$L2) un triangle et $m($L0$L3) une hauteur
 			rightSentence: $m($L0$L3$L2) est rectangle en $m($L3).
+		end
+	elseif hiddenIn == "heightIso"
+		do
+			right: $L3
+			leg1: $L0
+			leg2: $L2
+			hyp: $L2
+			intro: Soit $m($L0$L1$L2) un triangle isocèle en $m($L0) et $m($L0$L3) la hauteur issue de $m($L0)
+			rightSentence: $m($L0$L3$L2) est rectangle en $m($L3).
+		end
+	elseif hiddenIn == "centreCirc"
+		do
+			right: $L0
+			leg1: $L1
+			leg2: $L2
+			hyp: $L2
+			intro: Soit $m($L0$L1$L2) un triangle rectangle en $m($L0) et $m($L3) le centre du cercle circonscrit
+			rightSentence: $m($L0$L1$L2) est rectangle en $m($L0).
+			mid: $ midpointData("centreCirc", L0, L1, L2, L3, L4)
 		end
 	elseif hiddenIn == "triangle" or not hiddenIn
 		do

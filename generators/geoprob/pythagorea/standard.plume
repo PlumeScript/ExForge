@@ -17,12 +17,14 @@ let letters, newLetter from $import(../../geo/utils)
 
 let rationnalPythagoreTriplets, irrationnal1PythagoreTriplets, irrationnal2PythagoreTriplets, solveDirectPythagorea1, solveDirectPythagorea2, makeHiddenTriangle, solveIsoscelesDirectPythagorea1, solveIsoscelesDirectPythagorea2, makeHiddenIsoscelesTriangle, irrationnalPythagoreIsoscelesTriplets, irrationnal2PythagoreIsoscelesTriplets from $import(./utils)
 let shuffleList from $import(../utils)
+let s from $import(../../../core/utils/expression)
+let FactNumberCls from $import(../../../core/utils/factNumber)
 
 /*
 Generate a Pythagorean theorem proof\: the right triangle hidden in $code(hiddenIn) has its two legs given and the hypotenuse is asked.$newline
 $Param(Number, approx, empty) the number of digits the answer is rounded to (no rounding when empty).
 $Param(String, unit, cm) the unit of the lengths (a list draws one).
-$Param(String, hiddenIn, triangle) the shape that hides the right triangle\: $code(triangle), $code(rectangle), $code(rhombus), $code(height) (a list draws one).
+$Param(String, hiddenIn, triangle) the shape that hides the right triangle\: $code(triangle), $code(rectangle), $code(rhombus), $code(height), $code(heightIso) (a list draws one).
 $code(\0?easy) and $code(\0?medium) lower the range of the values.
 $code(\0?rational) to draw a Pythagorean triplet (a multiple of 3-4-5) instead of two integers.
 */
@@ -98,7 +100,7 @@ end
 Generate a Pythagorean theorem proof\: the right triangle hidden in $code(hiddenIn) has a leg and the hypotenuse given, the other leg is asked.$newline
 $Param(Number, approx, empty) the number of digits the answer is rounded to (no rounding when empty).
 $Param(String, unit, cm) the unit of the lengths (a list draws one).
-$Param(String, hiddenIn, triangle) the shape that hides the right triangle\: $code(triangle), $code(rectangle), $code(rhombus), $code(height) (a list draws one).
+$Param(String, hiddenIn, triangle) the shape that hides the right triangle\: $code(triangle), $code(rectangle), $code(rhombus), $code(height), $code(heightIso) (a list draws one).
 $code(\0?easy) and $code(\0?medium) lower the range of the values.
 $code(\0?rational) to draw a Pythagorean triplet (a multiple of 3-4-5) instead of two integers.
 */
@@ -174,7 +176,7 @@ end
 Generate a Pythagorean theorem proof on a right isosceles triangle hidden in $code(hiddenIn)\: a leg is given and the hypotenuse (an irrational length) is asked.$newline
 $Param(Number, approx, empty) the number of digits the answer is rounded to (no rounding when empty).
 $Param(String, unit, cm) the unit of the lengths (a list draws one).
-$Param(String, hiddenIn, triangle) the shape that hides the right isosceles triangle\: $code(triangle) or $code(square) (a list draws one).
+$Param(String, hiddenIn, triangle) the shape that hides the right isosceles triangle\: $code(triangle), $code(square), $code(squareDiag) (a list draws one).
 $code(\0?easy) and $code(\0?medium) lower the range of the values.
 */
 PythagoreaIsoscelesDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium)
@@ -241,7 +243,7 @@ end
 Generate a Pythagorean theorem proof on a right isosceles triangle hidden in $code(hiddenIn)\: the hypotenuse (an irrational length) is given and a leg is asked.$newline
 $Param(Number, approx, empty) the number of digits the answer is rounded to (no rounding when empty).
 $Param(String, unit, cm) the unit of the lengths (a list draws one).
-$Param(String, hiddenIn, triangle) the shape that hides the right isosceles triangle\: $code(triangle) or $code(square) (a list draws one).
+$Param(String, hiddenIn, triangle) the shape that hides the right isosceles triangle\: $code(triangle), $code(square), $code(squareDiag) (a list draws one).
 $code(\0?easy) and $code(\0?medium) lower the range of the values.
 */
 PythagoreaIsoscelesDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium)
@@ -298,6 +300,170 @@ PythagoreaIsoscelesDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium)
 						- D'après le théorème de Pythagore
 					end
 					- $ solveIsoscelesDirectPythagorea2(tri.right, tri.leg1, tri.leg2, AB, BC, AB2)
+				end
+			end
+		end
+	end
+end
+
+/*
+Generate a Pythagorean theorem proof on a right triangle with its circumcenter:
+the radius (half the hypotenuse) and a leg are given, the other leg is asked;
+the student must double the radius to recover the hypotenuse first.$newline
+$Param(Number, approx, empty) the number of digits the answer is rounded to (no rounding when empty).
+$Param(String, unit, cm) the unit of the lengths (a list draws one).
+$code(\0?easy) and $code(\0?medium) lower the range of the values.
+*/
+PythagoreaCirc1: macro(approx:, unit:\s, ?easy, ?medium)
+	@QuestionFactory
+		parameters: do
+			if easy
+				- $Range(2, 5)
+			elseif medium
+				- $Range(3, 8)
+			else
+				- $Range(4, 12)
+			end
+			- $Range(1, 10)
+		end
+		validate: macro(r, b)
+			$ 2*r > b and not FactNumberCls.fromNumber((2*r)^2-b^2).isRootRationnal(2)
+		end
+		hyperParameters: do
+			- $letters(5)
+			- if type(unit) == "table"
+				$Choice(...unit)
+			else
+				$Choice($unit)
+			end
+			- $Range(1, 100)
+		end
+		get: macro(r, b, letters, unit, shuffleSeed)
+			let L0, L1, L2, L3, L4 = $letters
+			let tri = $ makeHiddenTriangle("centreCirc", L0, L1, L2, L3, L4)
+			let c = $(2*r)
+			let BC = $(s(c^2-b^2).root())
+			let hys0 = do
+				- do
+					name: $tri.right$L3
+					value: $r
+					type: length
+				end
+				- do
+					name: $tri.right$tri.leg1
+					value: $b
+					type: length
+				end
+			end
+			let hys = $ shuffleList(hys0, shuffleSeed)
+			@Question(demonstration)
+				unit: $unit
+				approx: $approx
+				premise: $tri.intro
+				hypotheses: $hys
+				target: do
+					name: $tri.right$tri.leg2
+					type: length
+					value: $BC
+				end
+				letters: $letters
+				steps: do
+					- do
+						type: sentence
+						- $tri.mid.sentence
+						- D'après le théorème de Pythagore
+					end
+					- do
+						type: eqn
+						- do
+							l: $tri.leg1$tri.hyp
+							r: 2\\times $tri.right$L3
+						end
+						- do
+							l: $c
+							r: $(s(2)*s(r))
+						end
+					end
+					- $ solveDirectPythagorea2(tri.right, tri.leg1, tri.leg2, b, BC, c)
+				end
+			end
+		end
+	end
+end
+
+/*
+Generate a Pythagorean theorem proof on a right triangle with its circumcenter:
+the two legs are given and the radius (half the hypotenuse) is asked; the
+student must halve the hypotenuse found after Pythagoras.$newline
+$Param(Number, approx, empty) the number of digits the answer is rounded to (no rounding when empty).
+$Param(String, unit, cm) the unit of the lengths (a list draws one).
+$code(\0?easy) and $code(\0?medium) lower the range of the values.
+*/
+PythagoreaCirc2: macro(approx:, unit:\s, ?easy, ?medium)
+	@QuestionFactory
+		parameters: do
+			- $ irrationnal1PythagoreTriplets(easy: easy, medium: medium)
+		end
+		hyperParameters: do
+			- $letters(5)
+			- if type(unit) == "table"
+				$Choice(...unit)
+			else
+				$Choice($unit)
+			end
+			- $Range(1, 100)
+		end
+		get: macro(pt, letters, unit, shuffleSeed)
+			let AB, AC, BC = $pt
+			let L0, L1, L2, L3, L4 = $letters
+			let tri = $ makeHiddenTriangle("centreCirc", L0, L1, L2, L3, L4)
+			let AM = $(BC/2)
+			let hys0 = do
+				- do
+					name: $tri.right$tri.leg1
+					value: $AB
+					type: length
+				end
+				- do
+					name: $tri.right$tri.leg2
+					value: $AC
+					type: length
+				end
+			end
+			let hys = $ shuffleList(hys0, shuffleSeed)
+			@Question(demonstration)
+				unit: $unit
+				approx: $approx
+				premise: $tri.intro
+				hypotheses: $hys
+				target: do
+					name: $tri.right$L3
+					type: length
+					value: $AM
+				end
+				letters: $letters
+				steps: do
+					- do
+						type: sentence
+						- $tri.rightSentence
+						- D'après le théorème de Pythagore
+					end
+					- $ solveDirectPythagorea1(tri.right, tri.leg1, tri.leg2, AB, AC, BC)
+					- do
+						type: sentence
+						- $tri.mid.sentence
+					end
+					- do
+						type: eqn
+						- do
+							l: $tri.right$L3
+							r: \\frac{$tri.leg1$tri.leg2}{2}
+						end
+						- do
+							l: $tri.right$L3
+							r: $(s(BC)/s(2))
+						end
+					end
 				end
 			end
 		end

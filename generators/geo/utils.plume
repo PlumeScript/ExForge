@@ -40,7 +40,7 @@ end
 
 newLetter: macro(seed, ...letters)
 	for i in seq(1, len(_letters))
-		let letter = $ Table.at(_letters, i+seed)
+		let letter = $ Table.at(_letters, (i + seed - 1) % 26 + 1)
 		if not Table.find(letters, letter)
 			return $letter
 		end

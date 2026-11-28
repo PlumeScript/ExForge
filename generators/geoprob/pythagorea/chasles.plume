@@ -1,3 +1,10 @@
+/*
+This file is part of CQFD - A Plume🪶 exercice generator
+
+Copyright © Erwan Barbedor
+Licensed under the MIT License — see LICENSE for details.
+*/
+
 let Question from $import(../../../core/cls/question)
 let QuestionFactory from $import(../../../core/cls/questionFactory)
 
@@ -11,8 +18,39 @@ let s from $import(../../../core/utils/expression)
 let pages = $import(pages) // Should be in render
 let m = macro(x) $pages.formula($x, processor: ascii)
 
-//  TODO: better handle of approx
+/*
+Split a whole length at a percentage position, in exact integers.
+The whole must be a plain integer >= 2: an irrational or fractional whole
+would force one part to be an ugly exact expression (sqrt(2)-1), and a
+floor could collapse a part to 0. Returns (part:, rest:, whole:) or empty
+when the whole cannot be split cleanly (the factory redraws then).
+`part` is the rounded share of `pos` percent, clamped to [1, whole-1] so
+neither part is ever null.
+*/
+ref splitLength: macro(value, pos)
+	let whole = $ s(value)
+	if whole.reduce().kind != "number" or whole.value() < 2 or whole.value() % 1 != 0
+		return $empty
+	end
+	let part = $ ((whole.value() * pos)/100).round()
+	if part < 1
+		set part = $1
+	end
+	if part > whole.value() - 1
+		set part = $ whole.value() - 1
+	end
+	let res = (part: $(part), rest: $(whole.value() - part), whole: $(whole.value()))
+	return $res
+end
 
+/*
+Generate a Chasles + Pythagorean proof\: one given length of the source
+question is split into two parts at a point $code(I) of its segment (both
+parts given), and the target stays the source target — the student
+rebuilds the whole with Chasles, then applies Pythagoras.$newline
+The split length must be a plain integer >= 2, otherwise the question is
+rejected and the factory redraws (irrational sources are then never drawn).
+*/
 PythagoreaChaslesFirst: macro(sourceGenerator)
 	@QuestionFactory
 		parameters: do
@@ -25,59 +63,101 @@ PythagoreaChaslesFirst: macro(sourceGenerator)
 			- $Range(1, 100)
 		end
 		get: macro(source, removedLengthPos, pos, letterSeed, shuffleSeed)
-			let I = $ newLetter(letterSeed, source.letters)
+			let I = $ newLetter(letterSeed, ...source.letters)
 
-			let A, B, AI, IB
+			// the source premise ends with the separator comma of its
+			// "avec …" clause: drop it before appending the Chasles one
+			let prem = $ source.premise
+			if prem.sub(len(prem)) == ","
+				set prem = $ prem.sub(1, len(prem) - 1)
+			end
+
+			let keptHyps = $Table()
+			let removedLength
+			set removedLengthPos = $ removedLengthPos % len(source.hypotheses)
+			for i, h in enumerate(source.hypotheses)
+				if h.type == "length" and removedLengthPos == 0
+					set removedLength = $h
+				else
+					if h.type == "length"
+						set removedLengthPos -= 1
+					end
+					run $ Table.append(keptHyps, h)
+				end
+			end
+
+			if not removedLength
+				return $empty
+			end
+
+			let A = $ removedLength.name.sub(1)
+			let B = $ removedLength.name.sub(2)
+			let split = $ splitLength(removedLength.value, pos)
+			if not split
+				return $empty
+			end
 
 			let hys0 = do
-				let removedLength
-				set removedLengthPos = $ removedLengthPos % len(source.hypotheses)
-				for i, h in enumerate(source.hypotheses)
-					if h.type == "length" and removedLengthPos==0
-						set removedLength = $h
-					else
-						if  h.type == "length"
-							set removedLengthPos -= 1
-						end
-						- $h
-					end
-				end
-
-				set A = $ removedLength.name.sub(1)
-				set B = $ removedLength.name.sub(2)
-
-				let value = $ s(removedLength.value).value()
-				set AI = $ ((value * pos)/100).floor()
-				set IB = $ removedLength.value - AI
-
+				...keptHyps
 				- do
 					name: $A$I
-					value: $AI
+					value: $split.part
 					type: length
 				end
 				- do
 					name: $I$B
-					value: $IB
+					value: $split.rest
 					type: length
 				end
 			end
 			let hys = $ shuffleList(hys0, shuffleSeed)
 
-			@Question(demonstration)
+			return @Question(demonstration)
 				unit: $source.unit
 				approx: $source.approx
-				premise: $source.premise, $m($I in [$A$B])
+				premise: $prem, $m($I in [$A$B])
 				hypotheses: $hys
 				target: $source.target
 				letters: (...source.letters, $I)
 				steps: do
-					...source.steps
+					- do
+						type: sentence
+						- $source.steps[1][1]
+						- D'après la relation de Chasles
+					end
+					- do
+						type: eqn
+						- do
+							l: $A$B
+							r: $A$I+$I$B
+						end
+						- do
+							l: $A$B
+							r: $(split.part)+$(split.rest)
+						end
+						- do
+							l: $A$B
+							r: $(split.whole)
+						end
+					end
+					- do
+						type: sentence
+						- D'après le théorème de Pythagore
+					end
+					- $source.steps[2]
 				end
 			end
 		end
 	end
 end
 
+/*
+Generate a Pythagorean + Chasles proof\: the target of the source question
+is split into two parts at a point $code(I) of its segment (one part given,
+the other is the target) — the student applies Pythagoras, then Chasles.$newline
+The target length must be a plain integer >= 2, otherwise the question is
+rejected and the factory redraws (irrational targets are then never drawn).
+*/
 PythagoreaChaslesLast: macro(sourceGenerator)
 	@QuestionFactory
 		parameters: do
@@ -89,38 +169,64 @@ PythagoreaChaslesLast: macro(sourceGenerator)
 			- $Range(1, 100)
 		end
 		get: macro(source, pos, letterSeed, shuffleSeed)
-			let I = $ newLetter(letterSeed, source.letters)
+			let I = $ newLetter(letterSeed, ...source.letters)
+
+			// the source premise ends with the separator comma of its
+			// "avec …" clause: drop it before appending the Chasles one
+			let prem = $ source.premise
+			if prem.sub(len(prem)) == ","
+				set prem = $ prem.sub(1, len(prem) - 1)
+			end
 
 			let A = $ source.target.name.sub(1)
 			let B = $ source.target.name.sub(2)
-
-			let value = $ s(source.target.value).value()
-			let AI = $ ((value * pos)/100).floor()
-			let IB = $ source.target.value - AI
+			let split = $ splitLength(source.target.value, pos)
+			if not split
+				return $empty
+			end
 
 			let hys0 = do
 				...source.hypotheses
 				- do
 					name: $A$I
-					value: $AI
+					value: $split.part
 					type: length
 				end
 			end
 			let hys = $ shuffleList(hys0, shuffleSeed)
 
-			@Question(demonstration)
+			return @Question(demonstration)
 				unit: $source.unit
 				approx: $source.approx
-				premise: $source.premise, $m($I in [$A$B])
+				premise: $prem, $m($I in [$A$B])
 				hypotheses: $hys
 				target: do
 					name: $I$B
 					type: length
-					value: $IB
+					value: $split.rest
 				end
 				letters: (...source.letters, $I)
 				steps: do
 					...source.steps
+					- do
+						type: sentence
+						- D'après la relation de Chasles
+					end
+					- do
+						type: eqn
+						- do
+							l: $I$B
+							r: $A$B-$A$I
+						end
+						- do
+							l: $I$B
+							r: $(split.whole)-$(split.part)
+						end
+						- do
+							l: $I$B
+							r: $(split.rest)
+						end
+					end
 				end
 			end
 		end

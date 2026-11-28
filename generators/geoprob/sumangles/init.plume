@@ -22,7 +22,7 @@ let shuffleList from $import(../utils)
 
 /*
 Generate a sum of the angles proof on an isosceles triangle\: the equal base angles are given and the summit angle is asked; the isosceles triangle can be hidden in $code(hiddenIn).$newline
-$code(\0?rightSought) to generate a right isosceles triangle (the sought summit angle is 90°, base angles 45°) — forced by $code(hiddenIn\: square) and $code(hiddenIn\: squareDiag).
+$code(\0?rightSought) to generate a right isosceles triangle (the sought summit angle is 90°, base angles 45°) — forced by $code(hiddenIn\: square) and $code(hiddenIn\: squareDiag).$newline
 The equilateral case (the 60° base angles) is rejected.
 */
 ref SumAnglesTriangleIsoscelesSummit: macro(Number precision: 1, hiddenIn:, ?rightSought)

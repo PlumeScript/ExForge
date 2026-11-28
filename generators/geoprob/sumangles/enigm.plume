@@ -19,7 +19,7 @@ let shuffleList from $import(../utils)
 
 /*
 Turn a $code(SumAnglesTriangle) question into a yes/no one\: the same exercise, but the question asks whether the triangle is right-angled — the answer is given by the computed missing angle.$newline
-$posParam(Generator, sourceGenerator, 1) the source question generator — a plain triangle\: $code(SumAnglesTriangle(\0?rightSought)) yields the yes answer, $code(SumAnglesTriangle(\0?any)) the no answer.
+$posParam(Generator, sourceGenerator, 1) the source question generator — a plain triangle\: $code(SumAnglesTriangle(\0?rightSought)) yields the yes answer, $code(SumAnglesTriangle(\0?any)) the no answer.$newline
 A statement that already says the answer — a right angle in the premise or in the hypotheses, or two equal given angles (a visible isosceles triangle) — is rejected.
 */
 SumAnglesTriangleRectangleEnigm: macro(sourceGenerator)
@@ -79,7 +79,7 @@ end
 
 /*
 Turn a $code(SumAnglesTriangle) question into a yes/no one\: the same exercise, but the question asks whether the triangle is isosceles — the answer is given by the computed missing angle.$newline
-$posParam(Generator, sourceGenerator, 1) the source question generator — a plain triangle\: the yes answer comes from a third angle equal to one of the two given ones, e.g. $code(SumAnglesTriangle(\0?isoscelesHidden)); $code(SumAnglesTriangle(\0?any)) yields the no answer.
+$posParam(Generator, sourceGenerator, 1) the source question generator — a plain triangle\: the yes answer comes from a third angle equal to one of the two given ones, e.g. $code(SumAnglesTriangle(\0?isoscelesHidden)); $code(SumAnglesTriangle(\0?any)) yields the no answer.$newline
 A statement that already says the answer — an isosceles (or equilateral) triangle in the premise, or two equal given angles — is rejected.
 */
 SumAnglesTriangleIsoscelesEnigm: macro(sourceGenerator)

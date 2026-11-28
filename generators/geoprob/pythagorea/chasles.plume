@@ -206,7 +206,7 @@ end
 
 /*
 Chasles midpoint variant, first step\: one of the given lengths is a half segment whose midpoint is a key point of the figure (the foot of the altitude of an isosceles triangle, the intersection of the diagonals of a rhombus or a square); the whole segment is given instead, so the student must halve it before using Pythagoras.$newline
-$posParam(Generator, sourceGenerator, 1) the source question generator (a $code(PythagoreaDirect1/2) or a $code(PythagoreaIsoscelesDirect1/2) whose figure carries the midpoint).
+$posParam(Generator, sourceGenerator, 1) the source question generator (a $code(PythagoreaDirect1/2) or a $code(PythagoreaIsoscelesDirect1/2) whose figure carries the midpoint).$newline
 $Param(String, midIn, heightIso) the figure that carries the midpoint\: $code(heightIso), $code(rhombus) or $code(squareDiag); a single string that must match the source $code(hiddenIn) (it is not drawn).
 */
 PythagoreaChaslesMidFirst: macro(sourceGenerator, midIn: heightIso)
@@ -305,7 +305,7 @@ end
 
 /*
 Chasles midpoint variant, last step\: the sought length is a half segment whose midpoint is a key point of the figure (the foot of the altitude of an isosceles triangle, the intersection of the diagonals of a rhombus or a square); the whole segment is asked instead, so the student must double the half found after using Pythagoras.$newline
-$posParam(Generator, sourceGenerator, 1) the source question generator (a $code(PythagoreaDirect1/2) or a $code(PythagoreaIsoscelesDirect1/2) whose figure carries the midpoint, the target being the half segment).
+$posParam(Generator, sourceGenerator, 1) the source question generator (a $code(PythagoreaDirect1/2) or a $code(PythagoreaIsoscelesDirect1/2) whose figure carries the midpoint, the target being the half segment).$newline
 $Param(String, midIn, heightIso) the figure that carries the midpoint\: $code(heightIso), $code(rhombus) or $code(squareDiag); a single string that must match the source $code(hiddenIn) (it is not drawn).
 */
 PythagoreaChaslesMidLast: macro(sourceGenerator, midIn: heightIso)

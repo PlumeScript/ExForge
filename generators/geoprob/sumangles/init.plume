@@ -21,119 +21,12 @@ let shuffleList from $import(../utils)
 ...import(./enigm)
 
 /*
-Generate a sum of the angles of a triangle proof\: two angles are given and the third is asked.$newline
-$Param(Number, precision, 1) the angles are multiples of it (in degrees).
-$code(\0?right) to generate a right triangle (the sought angle is 90°, the right angle is not stated).
-$code(\0?isosceles) to generate a non right isosceles triangle (the sought angle is the summit angle).
-$code(\0?right) and $code(\0?isosceles) together generate the right isosceles triangle (45°, 45°, 90°, the sought angle is 90°).
-$code(\0?quelconque) to generate a plain triangle (not right, not isosceles).
-*/
-SumAnglesTriangle: macro(Number precision: 1, ?right, ?isosceles, ?quelconque)
-	@QuestionFactory
-		parameters: do
-			- $Range(20, 120)
-			- $Range(1, 80)
-			- $Range(2, 8)
-			- $Choice(1, 2)
-		end
-		validate: macro(a1, r, l, rightPos)
-			if quelconque and (right or isosceles)
-				raise quelconque is exclusive with right and isosceles.
-			end
-			if right
-				return $ true
-			end
-			if isosceles
-				let b = $ (a1 / precision).floor() * precision
-				return $ b <= 80 and b != 45 and b != 60
-			end
-			if quelconque
-				let a1f = $ (a1 / precision).floor() * precision
-				let a2f = $ ((20 + (140 - a1f) * r/100)/precision).floor()*precision
-				let a3f = $ 180-a1f-a2f
-				return $ a1f != 90 and a2f != 90 and a3f != 90 and a1f != a2f and a1f != a3f and a2f != a3f
-			end
-			return $ true
-		end
-		hyperParameters: do
-			- $letters(3)
-			- $Range(1, 100)
-		end
-		get: macro(a1, r, l, rightPos, letters, shuffleSeed)
-			let A, B, C = $letters
-
-			let x = $empty
-			let a2 = $empty
-			let a3 = $empty
-			if right and isosceles
-				set a1 = 45
-				set a2 = 45
-				set a3 = 90
-			elseif right
-				set x = $ (20 + 60*r/100)
-				set x = $ (x / precision).floor() * precision
-				if rightPos == 1
-					set a1 = $ x
-					set a2 = $ 90-x
-				else
-					set a1 = $ 90-x
-					set a2 = $ x
-				end
-				set a3 = 90
-			elseif isosceles
-				set a1 = $ (a1 / precision).floor() * precision
-				set a2 = $ a1
-				set a3 = $ 180-2*a1
-			else
-				set a1 = $ (a1 / precision).floor() * precision
-				set a2 = $ ((20 + (140 - a1) * r/100)/precision).floor()*precision
-				set a3 = $ 180-a1-a2
-			end
-
-			let hys0 = do
-				- do
-					name: hat($B$A$C)
-					value: $a1
-					type: angle
-				end
-				- do
-					name: hat($A$C$B)
-					value: $a2
-					type: angle
-				end
-			end
-			let hys = $ shuffleList(hys0, shuffleSeed)
-
-			@Question(demonstration)
-				unit: °
-				premise: do
-					if isosceles
-						Soit $m($A$B$C) un triangle isocèle en $m($B)
-					else
-						Soit $m($A$B$C) un triangle
-					end
-				end
-				hypotheses: $hys
-				target: do
-					name: hat($A$B$C)
-					type: angle
-					value: $a3
-				end
-				letters: $letters
-				steps: do
-					- $ solveSumAngles(A, B, C, a1, a3, a2)
-				end
-			end
-		end
-	end
-end
-
-/*
 Generate a sum of the angles proof on an isosceles triangle\: the equal base angles are given and the summit angle is asked.$newline
 $Param(Number, precision, 1) the angles are multiples of it (in degrees).
+$code(\0?rightSought) to generate a right isosceles triangle (the sought summit angle is 90°, base angles 45°).
 The equilateral case (the 60° base angles) is rejected.
 */
-SumAnglesTriangleIsoscelesSummit: macro(Number precision: 1)
+ref SumAnglesTriangleIsoscelesSummit: macro(Number precision: 1, ?rightSought)
 	@QuestionFactory
 		parameters: do
 			- $Range(20, 80)
@@ -149,6 +42,9 @@ SumAnglesTriangleIsoscelesSummit: macro(Number precision: 1)
 		get: macro(b, l, letters, shuffleSeed)
 			let A, B, C = $letters
 			set b = $ (b / precision).floor() * precision
+			if rightSought
+				set b = 45
+			end
 			let a1 = $ 180-2*b
 
 			let hys0 = do
@@ -181,9 +77,9 @@ end
 /*
 Generate a sum of the angles proof on an isosceles triangle\: the summit angle is given and one of the two equal base angles is asked.$newline
 $Param(Number, precision, 1) the angles are multiples of it (in degrees).
-$code(\0?right) to generate a right isosceles triangle (summit angle 90°, base angles 45°).
+$code(\0?rightGiven) to generate a right isosceles triangle (the given summit angle is 90°, base angles 45°).
 */
-SumAnglesTriangleIsoscelesBase: macro(Number precision: 1, ?right)
+ref SumAnglesTriangleIsoscelesBase: macro(Number precision: 1, ?rightGiven)
 	@QuestionFactory
 		parameters: do
 			- $Range(20, 80)
@@ -196,7 +92,7 @@ SumAnglesTriangleIsoscelesBase: macro(Number precision: 1, ?right)
 		end
 		get: macro(b, l, which, letters, shuffleSeed)
 			let A, B, C = $letters
-			if right
+			if rightGiven
 				set b = 45
 			else
 				set b = $ (b / precision).floor() * precision
@@ -204,7 +100,7 @@ SumAnglesTriangleIsoscelesBase: macro(Number precision: 1, ?right)
 			let a1 = $ 180-2*b
 
 			let hys0 = do
-				if not right
+				if not rightGiven
 					- do
 						name: hat($B$A$C)
 						value: $a1
@@ -217,7 +113,7 @@ SumAnglesTriangleIsoscelesBase: macro(Number precision: 1, ?right)
 			@Question(demonstration)
 				unit: °
 				premise: do
-					if right
+					if rightGiven
 						Soit $m($A$B$C) un triangle rectangle isocèle en $m($A)
 					else
 						Soit $m($A$B$C) un triangle isocèle en $m($A)
@@ -235,13 +131,206 @@ SumAnglesTriangleIsoscelesBase: macro(Number precision: 1, ?right)
 				end
 				letters: $letters
 				steps: do
-					if right
+					if rightGiven
 						- do
 							type: sentence
 							- $m($A$B$C) est un triangle rectangle isocèle en $m($A).
 						end
 					end
 					- $ solveSumAnglesIsoscelesBase(A, B, C, a1, b, which)
+				end
+			end
+		end
+	end
+end
+
+/*
+Generate a sum of the angles of a triangle proof\: two angles are given and the third is asked.$newline
+$Param(Number, precision, 1) the angles are multiples of it (in degrees).
+$code(\0?rightSought) to generate a right triangle where the sought angle is 90° (the right angle is not stated).
+$code(\0?rightGiven) to generate a right triangle where a given angle is 90° (the premise says « triangle rectangle en A/C », the 90° angle is not a hypothesis).
+$code(\0?isoscelesHidden) to generate a non right isosceles triangle stated as a plain one — the sought angle equals one of the two given ones, so the isosceles fact is only discovered by the computation.
+$code(\0?isoscelesBase) to delegate to $code(SumAnglesTriangleIsoscelesBase) (combines with $code(\0?rightGiven)).
+$code(\0?isoscelesSummit) to delegate to $code(SumAnglesTriangleIsoscelesSummit) (combines with $code(\0?rightSought)).
+$code(\0?quelconque) to generate a plain triangle (not right, not isosceles).
+*/
+SumAnglesTriangle: macro(Number precision: 1, ?rightSought, ?rightGiven, ?isoscelesHidden, ?isoscelesBase, ?isoscelesSummit, ?quelconque)
+	if isoscelesBase
+		if quelconque
+			raise quelconque is exclusive with the right and isosceles flags.
+		end
+		if rightSought
+			raise isoscelesBase is exclusive with rightSought.
+		end
+		if isoscelesHidden
+			raise isoscelesBase is exclusive with isoscelesHidden.
+		end
+		$ SumAnglesTriangleIsoscelesBase(precision: precision, rightGiven: rightGiven)
+	elseif isoscelesSummit
+		if quelconque
+			raise quelconque is exclusive with the right and isosceles flags.
+		end
+		if rightGiven
+			raise isoscelesSummit is exclusive with rightGiven.
+		end
+		if isoscelesHidden
+			raise isoscelesSummit is exclusive with isoscelesHidden.
+		end
+		$ SumAnglesTriangleIsoscelesSummit(precision: precision, rightSought: rightSought)
+	else
+		@QuestionFactory
+			parameters: do
+				- $Range(20, 120)
+				- $Range(1, 80)
+				- $Range(2, 8)
+				- $Choice(1, 2)
+			end
+			validate: macro(a1, r, l, rightPos)
+				if quelconque and (rightSought or rightGiven or isoscelesHidden)
+					raise quelconque is exclusive with the right and isosceles flags.
+				end
+				if rightSought and (rightGiven or isoscelesHidden)
+					raise rightSought is exclusive with rightGiven and isoscelesHidden.
+				end
+				if quelconque
+					let a1f = $ (a1 / precision).floor() * precision
+					let a2f = $ ((20 + (140 - a1f) * r/100)/precision).floor()*precision
+					let a3f = $ 180-a1f-a2f
+					return $ a1f != 90 and a2f != 90 and a3f != 90 and a1f != a2f and a1f != a3f and a2f != a3f
+				end
+				if rightSought
+					let x = $ (20 + 60*r/100)
+					set x = $ (x / precision).floor() * precision
+					return $ x != 45
+				end
+				if rightGiven
+					if isoscelesHidden
+						return $ true
+					end
+					let x = $ (20 + 60*r/100)
+					set x = $ (x / precision).floor() * precision
+					return $ x != 45
+				end
+				if isoscelesHidden
+					return $ true
+				end
+				return $ true
+			end
+			hyperParameters: do
+				- $letters(3)
+				- $Range(1, 100)
+			end
+			get: macro(a1, r, l, rightPos, letters, shuffleSeed)
+				let A, B, C = $letters
+
+				let x = $empty
+				let a2 = $empty
+				let a3 = $empty
+				let v = $empty
+				let rightAtA = $false
+				let rightAtC = $false
+				if rightSought
+					set x = $ (20 + 60*r/100)
+					set x = $ (x / precision).floor() * precision
+					if rightPos == 1
+						set a1 = $ x
+						set a2 = $ 90-x
+					else
+						set a1 = $ 90-x
+						set a2 = $ x
+					end
+					set a3 = 90
+				elseif rightGiven
+					set x = $ (20 + 60*r/100)
+					set x = $ (x / precision).floor() * precision
+					if isoscelesHidden
+						set x = 45
+					end
+					if rightPos == 1
+						set a1 = 90
+						set a2 = $ 90-x
+						set rightAtA = $true
+					else
+						set a1 = $ 90-x
+						set a2 = 90
+						set rightAtC = $true
+					end
+					set a3 = $ x
+				elseif isoscelesHidden
+					set v = $ (a1 - 50) % 30 + 50
+					set v = $ (v / precision).floor() * precision
+					if v == 60
+						set v = 70
+					end
+					set v = $ (v / precision).floor() * precision
+					if rightPos == 1
+						set a1 = $ v
+						set a2 = $ 180-2*v
+					else
+						set a1 = $ 180-2*v
+						set a2 = $ v
+					end
+					set a3 = $ v
+				else
+					set a1 = $ (a1 / precision).floor() * precision
+					set a2 = $ ((20 + (140 - a1) * r/100)/precision).floor()*precision
+					set a3 = $ 180-a1-a2
+					if a1 == 90
+						set rightAtA = $true
+					elseif a2 == 90
+						set rightAtC = $true
+					end
+				end
+
+				let hys0 = do
+					if rightAtA
+						- do
+							name: hat($A$C$B)
+							value: $a2
+							type: angle
+						end
+					elseif rightAtC
+						- do
+							name: hat($B$A$C)
+							value: $a1
+							type: angle
+						end
+					else
+						- do
+							name: hat($B$A$C)
+							value: $a1
+							type: angle
+						end
+						- do
+							name: hat($A$C$B)
+							value: $a2
+							type: angle
+						end
+					end
+				end
+				let hys = $ shuffleList(hys0, shuffleSeed)
+
+				@Question(demonstration)
+					unit: °
+					premise: do
+						if rightAtA
+							Soit $m($A$B$C) un triangle rectangle en $m($A)
+						elseif rightAtC
+							Soit $m($A$B$C) un triangle rectangle en $m($C)
+						else
+							Soit $m($A$B$C) un triangle
+						end
+					end
+					hypotheses: $hys
+					target: do
+						name: hat($A$B$C)
+						type: angle
+						value: $a3
+					end
+					letters: $letters
+					steps: do
+						- $ solveSumAngles(A, B, C, a1, a3, a2)
+					end
 				end
 			end
 		end

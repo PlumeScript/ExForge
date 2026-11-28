@@ -10,7 +10,7 @@ let QuestionFactory from $import(../../../core/cls/questionFactory)
 
 /*
 Turn a $code(SumAnglesTriangle) question into a yes/no one\: the same exercise, but the question asks whether the triangle is right-angled — the answer is given by the computed missing angle.$newline
-The source should be a plain triangle generator: $code(SumAnglesTriangle(?right)) yields the yes answer, $code(SumAnglesTriangle(?quelconque)) the no answer.
+The source should be a plain triangle generator: $code(SumAnglesTriangle(?rightSought)) yields the yes answer, $code(SumAnglesTriangle(?quelconque)) the no answer.
 A statement that already says the answer — a right angle in the premise or in the hypotheses, or two equal given angles (a visible isosceles triangle) — is rejected.
 */
 SumAnglesTriangleRectangleEnigm: macro(sourceGenerator)
@@ -70,7 +70,7 @@ end
 
 /*
 Turn a $code(SumAnglesTriangle) question into a yes/no one\: the same exercise, but the question asks whether the triangle is isosceles — the answer is given by the computed missing angle.$newline
-The source should be a plain triangle generator: the yes answer comes from a third angle equal to one of the two given ones; $code(SumAnglesTriangle(?quelconque)) yields the no answer.
+The source should be a plain triangle generator: the yes answer comes from a third angle equal to one of the two given ones, e.g. $code(SumAnglesTriangle(?isoscelesHidden)); $code(SumAnglesTriangle(?quelconque)) yields the no answer.
 A statement that already says the answer — an isosceles (or equilateral) triangle in the premise, or two equal given angles — is rejected.
 */
 SumAnglesTriangleIsoscelesEnigm: macro(sourceGenerator)

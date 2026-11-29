@@ -570,20 +570,20 @@ ref QuestionFactoryTree: macro()
 end
 
 /*
-Uniform mix of a list of groups: each QuestionFactory/QuestionFactoryTree of
-the list becomes ONE child node with equal weight (1 each), whatever its
-internal structure — no leaf counting. A 2-leaf group and a single factory
-both take the same 1/N share. Usage:
-$QuestionMix($Table(group1, group2, ...)) — the list must be built inline
-(table values passed through variables get stringified); for a multiline
-list, wrap it in $(...) (a value-mode call args list cannot be multiline).
+Uniform mix of a variadic list of groups: each QuestionFactory/QuestionFactoryTree
+argument becomes ONE child node with equal weight (1 each), whatever its internal
+structure — no leaf counting. A 2-leaf group and a single factory both take the
+same 1/N share. Usage: QuestionMix(group1, group2, ...) — call it in eval mode
+$(QuestionMix(...)), value mode with a space ($ QuestionMix(...)), or block mode
+(@QuestionMix ... end); the arguments must be inline expressions (a variable
+passed in bare value mode gets stringified).
 Contrast: "+" merges leaves into one flat weighted pool; "*" merges the two
 sides at weight 1 each (a numeric operand N multiplies the other side's
 weight, so x*N repeats x N times): single-leaf sides flatten into this
 level, multi-leaf sides stay atomic — an all-factory chain is 50/50 at every
 level, so its last factor wins half the draws.
 */
-ref QuestionMix: macro(groups)
+ref QuestionMix: macro(...groups)
 	if len(groups) < 1
 		raise QuestionMix requires at least one group.
 	end

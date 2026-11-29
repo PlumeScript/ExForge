@@ -289,3 +289,26 @@ rationnalWithInteger: macro(minP:, maxP:, maxE:, minN:, maxN:, minK: 2, maxK: 10
 		end
 	end
 end
+
+/*
+Transform a $ParamSet(rationnalHoleEquality) into a a/b ... c/d question
+*/
+rationnalEqual: macro(sourceGenerator)
+	@QuestionFactory
+		parameters: do
+			- $sourceGenerator
+		end
+		get: macro(source)
+			@Question(comp)
+				instruction: @Node(...)
+					- $source.solution.left
+					- $source.solution.right
+				end
+				solution: @Node(=)
+					- $source.solution.left
+					- $source.solution.right
+				end
+			end
+		end
+	end
+end

@@ -15,7 +15,7 @@ let shuffleList from $import(../utils)
 
 let s from $import(../../../core/utils/expression)
 
-let midpointData, splitLength from $import(./utils)
+let midpointData, midpointMark, splitLength from $import(./utils)
 let pages = $import(pages) // Should be in render
 let m = macro(x) $pages.formula($x, processor: ascii)
 
@@ -225,6 +225,9 @@ PythagoreaChaslesMidFirst: macro(sourceGenerator, midIn: heightIso)
 		get: macro(source, shuffleSeed)
 			let L0, L1, L2, L3, L4 = $source.letters
 			let md = $ midpointData(midIn, L0, L1, L2, L3, L4)
+			if not String.contains(source.premise, $midpointMark(midIn))
+				raise The source figure does not carry the $midIn midpoint — its hiddenIn must match midIn (e.g. PythagoreaDirect1(hiddenIn: $midIn)).
+			end
 
 			let hys0 = $Table()
 			let eqns = $Table()
@@ -322,6 +325,9 @@ PythagoreaChaslesMidLast: macro(sourceGenerator, midIn: heightIso)
 		get: macro(source)
 			let L0, L1, L2, L3, L4 = $source.letters
 			let md = $ midpointData(midIn, L0, L1, L2, L3, L4)
+			if not String.contains(source.premise, $midpointMark(midIn))
+				raise The source figure does not carry the $midIn midpoint — its hiddenIn must match midIn (e.g. PythagoreaDirect2(hiddenIn: $midIn)).
+			end
 
 			let t = $source.target
 			let tname = $empty

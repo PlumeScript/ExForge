@@ -98,23 +98,11 @@ PythagoreaChaslesFirst: macro(sourceGenerator)
 				letters: (...source.letters, $I)
 				steps: do
 					- do
-						type: sentence
-						- $source.steps[1][1]
-						- D'après la relation de Chasles
-					end
-					- do
 						type: eqn
 						- do
 							l: $A$B
 							r: $A$I+$I$B
-						end
-						- do
-							l: $A$B
-							r: $(split.part)+$(split.rest)
-						end
-						- do
-							l: $A$B
-							r: $(split.whole)
+							r2: $(split.whole)
 						end
 					end
 					- do
@@ -184,22 +172,11 @@ PythagoreaChaslesLast: macro(sourceGenerator)
 				steps: do
 					...source.steps
 					- do
-						type: sentence
-						- D'après la relation de Chasles
-					end
-					- do
 						type: eqn
 						- do
 							l: $I$B
 							r: $A$B-$A$I
-						end
-						- do
-							l: $I$B
-							r: $(split.whole)-$(split.part)
-						end
-						- do
-							l: $I$B
-							r: $(split.rest)
+							r2: $(split.rest)
 						end
 					end
 				end

@@ -118,7 +118,7 @@ ref drawAngle: macro(Number minAngle: 0, Number maxAngle: 180, Number precision:
 						- $ Angle(A, B, C, fill: "#ddd")
 					end
 					- $ Dot(A, label: _A, angle: (B-A).normal().angle() ,?cross)
-					- $ Dot(B, label: _B, angle: 180 + rotation+angle/2, cross: indirect, ?deg)
+					- $ Dot(B, label: _B, deg: 180 + rotation + angle/2, cross: indirect)
 					- $ Dot(C, label: _C, angle: Math.pi + (B-C).normal().angle(), ?cross)
 				end
 			end

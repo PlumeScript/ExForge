@@ -22,7 +22,8 @@ let shuffleList from $import(../utils)
 
 /*
 Generate a sum of the angles proof on an isosceles triangle\: the equal base angles are given and the summit angle is asked; the isosceles triangle can be hidden in $code(hiddenIn).$newline
-$code(\0?rightSought) to generate a right isosceles triangle (the sought summit angle is 90°, base angles 45°) — forced by $code(hiddenIn\: square) and $code(hiddenIn\: squareDiag).$newline
+$code(square) and $code(squareDiag) are rejected — all the angles of the triangle are properties of the square itself, the question is trivial.$newline
+$code(\0?rightSought) to generate a right isosceles triangle (the sought summit angle is 90°, base angles 45°).$newline
 The equilateral case (the 60° base angles) is rejected.
 */
 ref SumAnglesTriangleIsoscelesSummit: macro(Number precision: 1, hiddenIn:, ?rightSought)
@@ -48,10 +49,13 @@ ref SumAnglesTriangleIsoscelesSummit: macro(Number precision: 1, hiddenIn:, ?rig
 			- $Range(1, 100)
 		end
 		get: macro(b, l, letters, hiddenIn, shuffleSeed)
+			if hiddenIn == "square" or hiddenIn == "squareDiag"
+				raise The shape "$hiddenIn" makes the question trivial\: the sought summit angle (and the given base angle) are properties of the square.
+			end
 			let L0, L1, L2, L3, L4 = $letters
 			let tri = $ makeHiddenIsoSumTriangle(hiddenIn, L0, L1, L2, L3, L4)
 			set b = $ (b / precision).floor() * precision
-			if rightSought or hiddenIn == "square" or hiddenIn == "squareDiag"
+			if rightSought
 				set b = 45
 			end
 			let a1 = $ 180-2*b
@@ -164,7 +168,7 @@ Generate a sum of the angles of a triangle proof\: two angles are given and the 
 	- $code(\0?rightGiven)\: generate a right triangle where a given angle is 90° (the premise says « triangle rectangle en A/C », the 90° angle is not a hypothesis) — $code(hiddenIn) must stay $code(triangle).
 	- $code(\0?isoscelesHidden)\: generate a non right isosceles triangle stated as a plain one — the sought angle equals one of the two given ones, so the isosceles fact is only discovered by the computation — $code(hiddenIn) must stay $code(triangle).
 	- $code(\0?isoscelesBase)\: delegate to $code(SumAnglesTriangleIsoscelesBase) (combines with $code(\0?rightGiven)).
-	- $code(\0?isoscelesSummit)\: delegate to $code(SumAnglesTriangleIsoscelesSummit) (combines with $code(\0?rightSought)).
+	- $code(\0?isoscelesSummit)\: delegate to $code(SumAnglesTriangleIsoscelesSummit) (combines with $code(\0?rightSought)\: $code(square) and $code(squareDiag) are rejected).
 	- $code(\0?baseSought)\: on a $code(parallelogram)\: a base angle is sought, given the other base angle and the vertex angle of the parallelogram — combine with $code(\0?rhombus) or $code(\0?square) to force the answer.
 	- $code(\0?rhombus)\: with $code(\0?baseSought)\: the diagonal triangle is isosceles (the parallelogram is a rhombus) — the sought base angle equals the given one.
 	- $code(\0?square)\: with $code(\0?baseSought)\: the diagonal triangle is a 45°/45°/90° right isosceles triangle (the parallelogram is a square).

@@ -29,9 +29,16 @@ PythagoreaDirectFormula: macro(sourceGenerator)
 				target: $source.target
 				note: On cherche à déterminer la longueur $m($source.target.name) ; écrire l'égalité de Pythagore dans cette situation.
 				steps: do
-					- do
-					 	type: eqn
-						- $source.steps[2][1]
+					if source.trapNoRight?
+						- do
+						 	type: sentence
+							- Le triangle n'est pas rectangle, on ne peut pas appliquer le théorème de Pythagore.
+						end
+					else
+						- do
+						 	type: eqn
+							- $source.steps[2][1]
+						end
 					end
 				end
 			end

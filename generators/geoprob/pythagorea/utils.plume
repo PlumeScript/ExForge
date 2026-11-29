@@ -361,7 +361,11 @@ makeHiddenIsoscelesTriangle: macro(hiddenIn, L0, L1, L2, L3, L4)
 	end
 end
 
-makeHiddenTriangle: macro(hiddenIn, L0, L1, L2, L3, L4)
+makeHiddenTriangle: macro(hiddenIn, L0, L1, L2, L3, L4, ?trap)
+	if trap and hiddenIn and hiddenIn != "triangle"
+		raise `trap` flag isn't compatible with `hiddenIn`.
+	end
+
 	if hiddenIn == "rectangle"
 		do
 			right: $L1
@@ -414,8 +418,12 @@ makeHiddenTriangle: macro(hiddenIn, L0, L1, L2, L3, L4)
 			leg1: $L1
 			leg2: $L2
 			hyp: $L2
-			intro: Soit $m($L0$L1$L2) un triangle rectangle en $m($L0)
-			rightSentence: $m($L0$L1$L2) est rectangle en $m($L0).
+			if trap
+				intro: Soit $m($L0$L1$L2) un triangle
+			else
+				intro: Soit $m($L0$L1$L2) un triangle rectangle en $m($L0)
+				rightSentence: $m($L0$L1$L2) est rectangle en $m($L0).
+			end
 		end
 	else
 		raise Unknown hiddenIn mode "$hiddenIn".

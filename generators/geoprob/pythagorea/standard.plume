@@ -24,7 +24,11 @@ let FactNumberCls from $import(../../../core/utils/factNumber)
 Generate a Pythagorean theorem proof\: the right triangle hidden in $code(hiddenIn) has its two legs given and the hypotenuse is asked.$newline
 $code(\0?rational) to draw a Pythagorean triplet (a multiple of 3-4-5) instead of two integers.
 */
-PythagoreaDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational)
+PythagoreaDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational, ?trap)
+	if trap and hiddenIn and hiddenIn != "triangle"
+		raise `trap` flag isn't compatible with `hiddenIn`.
+	end
+
 	@QuestionFactory
 		parameters: do
 			if rational
@@ -54,7 +58,7 @@ PythagoreaDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational)
 		get: macro(pt, letters, unit, hiddenIn, shuffleSeed)
 			let AB, AC, BC = $pt
 			let L0, L1, L2, L3, L4 = $letters
-			let tri = $ makeHiddenTriangle(hiddenIn, L0, L1, L2, L3, L4)
+			let tri = $ makeHiddenTriangle(hiddenIn, L0, L1, L2, L3, L4, trap: trap)
 			let hys0 = do
 				- do
 					name: $tri.right$tri.leg1
@@ -69,6 +73,7 @@ PythagoreaDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational)
 			end
 			let hys = $ shuffleList(hys0, shuffleSeed)
 			@Question(demonstration)
+				trapNoRight: $trap
 				unit: $unit
 				approx: $approx
 				premise: $tri.intro
@@ -80,12 +85,20 @@ PythagoreaDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational)
 				end
 				letters: $letters
 				steps: do
-					- do
+					if trap
+						- do
+							type: sentence
+							- Il n'y a pas assez d'informations pour répondre à la question.
+							- \(Le triangle n'est pas rectangle, donc on ne peut pas appliquer le théorème de Pythagore)
+						end
+					else
+						- do
 						type: sentence
 						- $tri.rightSentence
 						- D'après le théorème de Pythagore
+						end
+						- $ solveDirectPythagorea1(tri.right, tri.leg1, tri.leg2, AB, AC, BC)
 					end
-					- $ solveDirectPythagorea1(tri.right, tri.leg1, tri.leg2, AB, AC, BC)
 				end
 			end
 		end
@@ -96,7 +109,11 @@ end
 Generate a Pythagorean theorem proof\: the right triangle hidden in $code(hiddenIn) has a leg and the hypotenuse given, the other leg is asked.$newline
 $code(\0?rational) to draw a Pythagorean triplet (a multiple of 3-4-5) instead of two integers.
 */
-PythagoreaDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational)
+PythagoreaDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational, ?trap)
+	if trap and hiddenIn and hiddenIn != "triangle"
+		raise `trap` flag isn't compatible with `hiddenIn`.
+	end
+
 	@QuestionFactory
 		parameters: do
 			if rational
@@ -126,7 +143,7 @@ PythagoreaDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational)
 		get: macro(pt, letters, unit, hiddenIn, shuffleSeed)
 			let AB, AC, BC = $pt
 			let L0, L1, L2, L3, L4 = $letters
-			let tri = $ makeHiddenTriangle(hiddenIn, L0, L1, L2, L3, L4)
+			let tri = $ makeHiddenTriangle(hiddenIn, L0, L1, L2, L3, L4, trap: trap)
 			let hys0 = do
 				- do
 					name: $tri.leg1$tri.leg2
@@ -141,6 +158,7 @@ PythagoreaDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational)
 			end
 			let hys = $ shuffleList(hys0, shuffleSeed)
 			@Question(demonstration)
+				trapNoRight: $trap
 				unit: $unit
 				approx: $approx
 				premise: $tri.intro
@@ -152,12 +170,20 @@ PythagoreaDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational)
 				end
 				letters: $letters
 				steps: do
-					- do
-						type: sentence
-						- $tri.rightSentence
-						- D'après le théorème de Pythagore
+					if trap
+						- do
+							type: sentence
+							- Il n'y a pas assez d'informations pour répondre à la question.
+							- \(Le triangle n'est pas rectangle, donc on ne peut pas appliquer le théorème de Pythagore)
+						end
+					else
+						- do
+							type: sentence
+							- $tri.rightSentence
+							- D'après le théorème de Pythagore
+						end
+						- $ solveDirectPythagorea2(tri.right, tri.leg1, tri.leg2, AB, AC, BC)
 					end
-					- $ solveDirectPythagorea2(tri.right, tri.leg1, tri.leg2, AB, AC, BC)
 				end
 			end
 		end

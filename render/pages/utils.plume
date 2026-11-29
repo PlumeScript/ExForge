@@ -195,7 +195,7 @@ ref renderLatexAST: macro(node, ?mayPar)
 	
 end
 
-macro makeApprox(x, digits)
+ref makeApprox: macro(x, digits)
 	// the last line's r may be a relation, not a value (a Chasles line like
 	// AB - AI): a string is not approximable, only a number or a number
 	// expression is

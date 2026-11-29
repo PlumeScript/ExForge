@@ -18,7 +18,7 @@ Licensed under the MIT License — see LICENSE for details.
 // The renderer rebuilds the instruction from these fields.
 
 let pages = $import(pages)
-let renderEqn from $import(./utils)
+let renderEqn, makeApprox from $import(./utils)
 let s from $import(../../core/utils/expression)
 
 let m = macro(x) $pages.formula($x, processor: ascii)
@@ -100,6 +100,37 @@ macro approxInstruction(value, approx, unit)
 	end
 end
 
+// One line of an equation in its short form, same layout as `renderEqn`:
+// `l = r`, with the last line's decorations (approx, unit, "sou" line) when
+// `idx` is the last line.
+ref shortEqnLine: macro(eqns, idx, question)
+	let line = $eqns[idx]
+	let last = $ idx == len(eqns)
+	let unit = $question.unit?
+	let approx = $question.approx?
+	@pages.EqnAlign(boxLast: $(last), ?display)
+		- do
+			- do
+				$ String(line.l)
+				=
+				$ String(line.r)
+				if last and approx
+					$ makeApprox(line.r, approx)
+				end
+				if last and unit
+					\\text{$unit}
+				end
+				if line.r2?
+					\\text{\sou\s}
+					$ String(line.l)
+					=
+					$ String(line.r2)
+				end
+			end
+		end
+	end
+end
+
 demonstration: do
 	instruction: macro(question)
 		$question.premise
@@ -128,6 +159,30 @@ demonstration: do
 				end
 			else
 				$ renderEqn(step, unit: question.unit?, approx: question.approx?)
+			end
+		end
+	end
+	// The short solution: sentences on a single line (spaces instead of
+	// newlines), and equations of more than 3 lines reduced to their first
+	// line, a "[...]" and their last line.
+	solutionShort: macro(question)
+		for step in question.steps
+			if step.type == "sentence"
+				@plume.Table.join(sep: $( " "))
+					for s in step
+						- $s
+					end
+				end
+			else
+				if len(step) > 3
+					@plume.Table.join(sep: $pages.newline)
+						- $ shortEqnLine(step, 1, question)
+						- [...]
+						- $ shortEqnLine(step, len(step), question)
+					end
+				else
+					$ renderEqn(step, unit: question.unit?, approx: question.approx?)
+				end
 			end
 		end
 	end

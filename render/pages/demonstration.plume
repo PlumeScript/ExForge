@@ -100,34 +100,28 @@ macro approxInstruction(value, approx, unit)
 	end
 end
 
-// One line of an equation in its short form, same layout as `renderEqn`:
-// `l = r`, with the last line's decorations (approx, unit, "sou" line) when
-// `idx` is the last line.
-ref shortEqnLine: macro(eqns, idx, question)
+// The content of one line of an equation in its short form, same layout as
+// `renderEqn`: `l = r`, with the last line's decorations (approx, unit,
+// "sou" line) when `idx` is the last line.
+ref shortEqnCell: macro(eqns, idx, question)
 	let line = $eqns[idx]
 	let last = $ idx == len(eqns)
 	let unit = $question.unit?
 	let approx = $question.approx?
-	@pages.EqnAlign(boxLast: $(last), ?display)
-		- do
-			- do
-				$ String(line.l)
-				=
-				$ String(line.r)
-				if last and approx
-					$ makeApprox(line.r, approx)
-				end
-				if last and unit
-					\\text{$unit}
-				end
-				if line.r2?
-					\\text{\sou\s}
-					$ String(line.l)
-					=
-					$ String(line.r2)
-				end
-			end
-		end
+	$ String(line.l)
+	=
+	$ String(line.r)
+	if last and approx
+		$ makeApprox(line.r, approx)
+	end
+	if last and unit
+		\\text{$unit}
+	end
+	if line.r2?
+		\\text{\sou\s}
+		$ String(line.l)
+		=
+		$ String(line.r2)
 	end
 end
 
@@ -164,7 +158,9 @@ demonstration: do
 	end
 	// The short solution: sentences on a single line (spaces instead of
 	// newlines), and equations of more than 3 lines reduced to their first
-	// line, a "[...]" and their last line.
+	// line, a "[...]" and their last line. The three lines are the rows of a
+	// single EqnAlign (compact, like the full solution) rendered centered
+	// (inlineDisplay -> inline-block, centered by the table text-align).
 	solutionShort: macro(question)
 		for step in question.steps
 			if step.type == "sentence"
@@ -175,10 +171,16 @@ demonstration: do
 				end
 			else
 				if len(step) > 3
-					@plume.Table.join(sep: $pages.newline)
-						- $ shortEqnLine(step, 1, question)
-						- [...]
-						- $ shortEqnLine(step, len(step), question)
+					@pages.EqnAlign(?boxLast, ?display, ?inlineDisplay)
+						- do
+							- $ shortEqnCell(step, 1, question)
+						end
+						- do
+							- [...]
+						end
+						- do
+							- $ shortEqnCell(step, len(step), question)
+						end
 					end
 				else
 					$ renderEqn(step, unit: question.unit?, approx: question.approx?)

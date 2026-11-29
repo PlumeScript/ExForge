@@ -24,6 +24,7 @@ let shuffleList from $import(../utils)
 Generate a sum of the angles proof on an isosceles triangle\: the equal base angles are given and the summit angle is asked; the isosceles triangle can be hidden in $code(hiddenIn).$newline
 With $code(square) and $code(squareDiag), the sought angle is a base one (45°)\: the summit (90°, an angle of the square) is implicit and never sought, and the 45° is never given — it is the computed one.$newline
 $code(\0?rightSought) to generate a right isosceles triangle (the sought summit angle is 90°, base angles 45°).$newline
+$code(\0?alt) to add « $code(ABC est un triangle.) » and « $code(D'après la propriété de la somme des angles\,) » before the computation.$newline
 The equilateral case (the 60° base angles) is rejected.
 */
 ref SumAnglesTriangleIsoscelesSummit: macro(Number precision: 1, hiddenIn:, ?rightSought, ?alt)
@@ -72,6 +73,13 @@ ref SumAnglesTriangleIsoscelesSummit: macro(Number precision: 1, hiddenIn:, ?rig
 					end
 					letters: $letters
 					steps: do
+						if alt
+							- do
+								type: sentence
+								- $m($tri.base1$tri.apex$tri.base2) est un triangle.
+								- D'après la propriété de la somme des angles,
+							end
+						end
 						- do
 							type: sentence
 							- $m($tri.base1$tri.apex$tri.base2) est un triangle rectangle isocèle en $m($tri.apex).
@@ -100,6 +108,13 @@ ref SumAnglesTriangleIsoscelesSummit: macro(Number precision: 1, hiddenIn:, ?rig
 					end
 					letters: $letters
 					steps: do
+						if alt
+							- do
+								type: sentence
+								- $m($tri.base1$tri.apex$tri.base2) est un triangle.
+								- D'après la propriété de la somme des angles,
+							end
+						end
 						- $ solveSumAnglesIsoscelesSummit(tri.apex, tri.base1, tri.base2, a1, b)
 					end
 				end
@@ -110,7 +125,8 @@ end
 
 /*
 Generate a sum of the angles proof on an isosceles triangle\: the summit angle is given and one of the two equal base angles is asked; the isosceles triangle can be hidden in $code(hiddenIn).$newline
-$code(\0?rightGiven) to generate a right isosceles triangle (the given summit angle is 90°, base angles 45°) — forced by $code(hiddenIn\: square) and $code(hiddenIn\: squareDiag).
+$code(\0?rightGiven) to generate a right isosceles triangle (the given summit angle is 90°, base angles 45°) — forced by $code(hiddenIn\: square) and $code(hiddenIn\: squareDiag).$newline
+$code(\0?alt) to add « $code(ABC est un triangle.) » and « $code(D'après la propriété de la somme des angles\,) » before the computation.
 */
 ref SumAnglesTriangleIsoscelesBase: macro(Number precision: 1, hiddenIn:, ?rightGiven, ?alt)
 	@QuestionFactory
@@ -169,6 +185,13 @@ ref SumAnglesTriangleIsoscelesBase: macro(Number precision: 1, hiddenIn:, ?right
 				end
 				letters: $letters
 				steps: do
+					if alt
+						- do
+							type: sentence
+							- $m($tri.base1$tri.apex$tri.base2) est un triangle.
+							- D'après la propriété de la somme des angles,
+						end
+					end
 					if givenRight
 						- do
 							type: sentence
@@ -194,6 +217,7 @@ Generate a sum of the angles of a triangle proof\: two angles are given and the 
 	- $code(\0?rhombus)\: with $code(\0?baseSought)\: the diagonal triangle is isosceles (the parallelogram is a rhombus) — the sought base angle equals the given one.
 	- $code(\0?square)\: with $code(\0?baseSought)\: the diagonal triangle is a 45°/45°/90° right isosceles triangle (the parallelogram is a square).
 	- $code(\0?any)\: generate a plain triangle (not right, not isosceles); it combines with $code(hiddenIn\: parallelogram).
+	- $code(\0?alt)\: add the lines « $code(ABC est un triangle.) » and « $code(D'après la propriété de la somme des angles\,) » before the computation (also through the delegated isosceles generators).
 end
 */
 SumAnglesTriangle: macro(Number precision: 1, hiddenIn:, ?rightSought, ?rightGiven, ?isoscelesHidden, ?isoscelesBase, ?isoscelesSummit, ?any, ?baseSought, ?rhombus, ?square, ?alt)
@@ -207,7 +231,7 @@ SumAnglesTriangle: macro(Number precision: 1, hiddenIn:, ?rightSought, ?rightGiv
 		if isoscelesHidden
 			raise isoscelesBase is exclusive with isoscelesHidden.
 		end
-		$ SumAnglesTriangleIsoscelesBase(precision: precision, rightGiven: rightGiven, hiddenIn: hiddenIn)
+		$ SumAnglesTriangleIsoscelesBase(precision: precision, rightGiven: rightGiven, hiddenIn: hiddenIn, alt: alt)
 	elseif isoscelesSummit
 		if any
 			raise any is exclusive with the right and isosceles flags.
@@ -218,7 +242,7 @@ SumAnglesTriangle: macro(Number precision: 1, hiddenIn:, ?rightSought, ?rightGiv
 		if isoscelesHidden
 			raise isoscelesSummit is exclusive with isoscelesHidden.
 		end
-		$ SumAnglesTriangleIsoscelesSummit(precision: precision, rightSought: rightSought, hiddenIn: hiddenIn)
+		$ SumAnglesTriangleIsoscelesSummit(precision: precision, rightSought: rightSought, hiddenIn: hiddenIn, alt: alt)
 	else
 		@QuestionFactory
 			parameters: do

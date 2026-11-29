@@ -381,7 +381,6 @@ PythagoreaCirc1: macro(approx:, unit:\s, ?easy, ?medium)
 					- do
 						type: sentence
 						- $tri.mid.sentence
-						- D'après le théorème de Pythagore
 					end
 					- do
 						type: eqn
@@ -393,6 +392,11 @@ PythagoreaCirc1: macro(approx:, unit:\s, ?easy, ?medium)
 							l: $c
 							r: $(s(2)*s(r))
 						end
+					end
+					// the theorem is applied only once the radius is doubled
+					- do
+						type: sentence
+						- D'après le théorème de Pythagore
 					end
 					- $ solveDirectPythagorea2(tri.right, tri.leg1, tri.leg2, b, BC, c)
 				end

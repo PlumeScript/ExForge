@@ -216,7 +216,7 @@ SumAnglesParallelogramLosangeEnigm: macro(sourceGenerator)
 		get: macro(source)
 			let A, B, C, D = $source.letters
 			// the given base angle BAC (the sought one, ACB, is the target)
-			let bACname = hat($B$A$C)
+			let bACname = $B$A$C
 			let bAC = $empty
 			for h in source.hypotheses
 				if h.name == bACname
@@ -271,8 +271,8 @@ SumAnglesParallelogramSquareEnigm: macro(sourceGenerator)
 			let A, B, C, D = $source.letters
 			// the given base angle BAC and the given vertex angle ABC (the
 			// sought one, ACB, is the target)
-			let bACname = hat($B$A$C)
-			let aBCname = hat($A$B$C)
+			let bACname = $B$A$C
+			let aBCname = $A$B$C
 			let bAC = $empty
 			let aBC = $empty
 			for h in source.hypotheses

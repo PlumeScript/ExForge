@@ -66,7 +66,7 @@ ref SumAnglesTriangleIsoscelesSummit: macro(Number precision: 1, hiddenIn:, ?rig
 					premise: $tri.intro
 					hypotheses: $hys
 					target: do
-						name: hat($tri.apex$tri.base1$tri.base2)
+						name: $tri.apex$tri.base1$tri.base2
 						type: angle
 						value: $b
 					end
@@ -82,7 +82,7 @@ ref SumAnglesTriangleIsoscelesSummit: macro(Number precision: 1, hiddenIn:, ?rig
 			else
 				let hys0 = do
 					- do
-						name: hat($tri.apex$tri.base1$tri.base2)
+						name: $tri.apex$tri.base1$tri.base2
 						value: $b
 						type: angle
 					end
@@ -94,7 +94,7 @@ ref SumAnglesTriangleIsoscelesSummit: macro(Number precision: 1, hiddenIn:, ?rig
 					premise: $tri.intro
 					hypotheses: $hys
 					target: do
-						name: hat($tri.base1$tri.apex$tri.base2)
+						name: $tri.base1$tri.apex$tri.base2
 						type: angle
 						value: $a1
 					end
@@ -146,7 +146,7 @@ ref SumAnglesTriangleIsoscelesBase: macro(Number precision: 1, hiddenIn:, ?right
 			let hys0 = do
 				if not givenRight
 					- do
-						name: hat($tri.base1$tri.apex$tri.base2)
+						name: $tri.base1$tri.apex$tri.base2
 						value: $a1
 						type: angle
 					end
@@ -160,9 +160,9 @@ ref SumAnglesTriangleIsoscelesBase: macro(Number precision: 1, hiddenIn:, ?right
 				hypotheses: $hys
 				target: do
 					if which == 1
-						name: hat($tri.apex$tri.base1$tri.base2)
+						name: $tri.apex$tri.base1$tri.base2
 					else
-						name: hat($tri.apex$tri.base2$tri.base1)
+						name: $tri.apex$tri.base2$tri.base1
 					end
 					type: angle
 					value: $b
@@ -378,30 +378,30 @@ SumAnglesTriangle: macro(Number precision: 1, hiddenIn:, ?rightSought, ?rightGiv
 					set hys0 = do
 						if rightAtA
 							- do
-								name: hat($A$C$B)
+								name: $A$C$B
 								value: $a2
 								type: angle
 							end
 						elseif rightAtC
 							- do
-								name: hat($B$A$C)
+								name: $B$A$C
 								value: $a1
 								type: angle
 							end
 						else
 							- do
-								name: hat($B$A$C)
+								name: $B$A$C
 								value: $a1
 								type: angle
 							end
 							- do
-								name: hat($A$C$B)
+								name: $A$C$B
 								value: $a2
 								type: angle
 							end
 						end
 					end
-					set targetName = hat($A$B$C)
+					set targetName = $A$B$C
 					set targetValue = $a3
 					set steps = do
 						- $ solveSumAngles(A, B, C, a1, a3, a2)
@@ -415,8 +415,9 @@ SumAnglesTriangle: macro(Number precision: 1, hiddenIn:, ?rightSought, ?rightGiv
 					end
 					if tri.mode == "iso45"
 						set x = 45
+					else
+						set x = $ (x / precision).floor() * precision
 					end
-					set x = $ (x / precision).floor() * precision
 					let gHat = $empty
 					let gVal = $empty
 					let sHat = $empty
@@ -425,17 +426,17 @@ SumAnglesTriangle: macro(Number precision: 1, hiddenIn:, ?rightSought, ?rightGiv
 					let vA = $empty
 					let vC = $empty
 					if rightPos == 1
-						set gHat = hat($B$A$C)
+						set gHat = $B$A$C
 						set gVal = $ x
-						set sHat = hat($A$C$B)
+						set sHat = $A$C$B
 						set sVal = $ 90-x
 						set pos = 3
 						set vA = $ x
 						set vC = $ 90-x
 					else
-						set gHat = hat($A$C$B)
+						set gHat = $A$C$B
 						set gVal = $ x
-						set sHat = hat($B$A$C)
+						set sHat = $B$A$C
 						set sVal = $ 90-x
 						set pos = 1
 						set vA = $ 90-x
@@ -501,34 +502,34 @@ SumAnglesTriangle: macro(Number precision: 1, hiddenIn:, ?rightSought, ?rightGiv
 					if tpos == 2
 						set hys0 = do
 							- do
-								name: hat($B$A$C)
+								name: $B$A$C
 								value: $a1
 								type: angle
 							end
 							- do
-								name: hat($A$C$B)
+								name: $A$C$B
 								value: $a2
 								type: angle
 							end
 						end
-						set targetName = hat($A$B$C)
+						set targetName = $A$B$C
 						set steps = do
 							- $ solveSumAnglesSought(hat(B, A, C), hat(A, B, C), hat(A, C, B), 2, a1, a3, a2)
 						end
 					else
 						set hys0 = do
 							- do
-								name: hat($B$A$C)
+								name: $B$A$C
 								value: $a1
 								type: angle
 							end
 							- do
-								name: hat($A$B$C)
+								name: $A$B$C
 								value: $a2
 								type: angle
 							end
 						end
-						set targetName = hat($A$C$B)
+						set targetName = $A$C$B
 						set steps = do
 							- $ solveSumAnglesSought(hat(B, A, C), hat(A, B, C), hat(A, C, B), 3, a1, a2, a3)
 						end
@@ -604,7 +605,7 @@ SumAnglesTriangleEquilateral: macro()
 				premise: Soit $m($A$B$C) un triangle équilatéral
 				hypotheses: $Table()
 				target: do
-					name: hat($m1$m2$m3)
+					name: $m1$m2$m3
 					type: angle
 					value: 60
 				end

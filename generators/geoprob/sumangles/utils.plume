@@ -108,7 +108,7 @@ makeHiddenSumTriangle: macro(hiddenIn, L0, L1, L2, L3, L4)
 			mode: iso45
 			t1: $L0
 			t2: $L4
-			t3: $L2
+			t3: $L1
 			intro: Soit $m($L0$L1$L2$L3) un carré et $m($L4) l'intersection de ses diagonales
 		end
 	elseif hiddenIn == "heightIso"

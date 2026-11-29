@@ -343,8 +343,8 @@ makeHiddenIsoscelesTriangle: macro(hiddenIn, L0, L1, L2, L3, L4)
 			leg2: $L1
 			hyp: $L1
 			intro: Soit $m($L0$L1$L2$L3) un carré et $m($L4) l'intersection de ses diagonales
-			rightSentence: $m($L0$L4$L2) est rectangle en $m($L4).
-			isoSentence: $m($L0$L4$L2) est isocèle en $m($L4).
+			rightSentence: $m($L0$L4$L1) est rectangle en $m($L4).
+			isoSentence: $m($L0$L4$L1) est isocèle en $m($L4).
 		end
 	elseif hiddenIn == "triangle" or not hiddenIn
 		do

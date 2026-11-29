@@ -102,7 +102,10 @@ PythagoreaChaslesFirst: macro(sourceGenerator)
 						- do
 							l: $A$B
 							r: $A$I+$I$B
-							r2: $(split.whole)
+						end
+						- do
+							l: $A$B
+							r: $(split.whole)
 						end
 					end
 					- do
@@ -176,7 +179,10 @@ PythagoreaChaslesLast: macro(sourceGenerator)
 						- do
 							l: $I$B
 							r: $A$B-$A$I
-							r2: $(split.rest)
+						end
+						- do
+							l: $I$B
+							r: $(split.rest)
 						end
 					end
 				end
@@ -218,8 +224,8 @@ PythagoreaChaslesMidFirst: macro(sourceGenerator)
 						r: \\frac{$md.whole1}{2}
 					end
 					let e2 = do
-						l: $(h.value)
-						r: $(s(2*h.value)/s(2))
+						l: $md.half1
+						r: $(h.value)
 					end
 					run $ Table.append(eqns, e1)
 					run $ Table.append(eqns, e2)
@@ -236,8 +242,8 @@ PythagoreaChaslesMidFirst: macro(sourceGenerator)
 						r: \\frac{$md.whole2}{2}
 					end
 					let e2 = do
-						l: $(h.value)
-						r: $(s(2*h.value)/s(2))
+						l: $md.half2
+						r: $(h.value)
 					end
 					run $ Table.append(eqns, e1)
 					run $ Table.append(eqns, e2)

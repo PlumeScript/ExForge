@@ -162,7 +162,7 @@ makeHiddenIsoSumTriangle: macro(hiddenIn, L0, L1, L2, L3, L4)
 		do
 			apex: $L4
 			base1: $L0
-			base2: $L2
+			base2: $L1
 			intro: Soit $m($L0$L1$L2$L3) un carré et $m($L4) l'intersection de ses diagonales
 		end
 	elseif hiddenIn == "triangle" or not hiddenIn

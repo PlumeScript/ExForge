@@ -104,6 +104,48 @@ rationnalFromDenominator: macro(minP:, maxP:, maxE:, minN:, maxN:, minK: 2, maxK
 	end
 end
 
+rationnalFromNumeratorAndDenominator: macro(minP:, maxP:, maxE:, minN:, maxN:, minK: 2, maxK: 10)
+	@QuestionFactory
+		parameters: do
+			- $ FactNumber4(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN, minK: minK, maxK: maxK, ?noSameNumerator)
+		end
+		validate: macro(abcd)
+			let b, a, d, c = $abcd
+			return $ b != d and ((a.value>c.value and b.value<d.value) or (a.value<c.value and b.value>d.value))
+		end
+
+		get: macro(abcd)
+			let b, a, d, c = $abcd
+
+			let solution = if a.value<c.value
+				<
+			else
+				>
+			end
+
+			let left = @Node(/)
+				- $a.value
+				- $b.value
+			end
+			let right = @Node(/)
+				- $c.value
+				- $d.value
+			end
+
+			@Question(comp)
+				instruction: @Node(...)
+					- $left
+					- $right
+				end
+				solution: @Node($solution)
+					- $left
+					- $right
+				end
+			end
+		end
+	end
+end
+
 /*
 Compare two rationnals using a pivot.$newline
 Ex\: $formula(\\frac a b < n < \\frac c d).$newline

@@ -89,6 +89,17 @@ PythagoreaChaslesFirst: macro(sourceGenerator)
 			end
 			let hys = $ shuffleList(hys0, shuffleSeed)
 
+			let sent = $Table()
+			// the source sentence block ends with the "D'après le théorème
+			// de Pythagore" trigger — keep the right-triangle sentence that
+			// justifies the theorem, and restate the trigger after the
+			// Chasles step
+			let pyth = $ source.steps[1][len(source.steps[1])]
+			for i in seq(1, len(source.steps[1]) - 1)
+				run $ Table.append(sent, source.steps[1][i])
+			end
+			run $ Table.append(sent, pyth)
+
 			return @Question(demonstration)
 				unit: $source.unit
 				approx: $source.approx
@@ -110,7 +121,7 @@ PythagoreaChaslesFirst: macro(sourceGenerator)
 					end
 					- do
 						type: sentence
-						- D'après le théorème de Pythagore
+						...sent
 					end
 					- $source.steps[2]
 				end

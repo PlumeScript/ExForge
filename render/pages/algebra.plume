@@ -48,9 +48,9 @@ eqn: do
 		else
 			@pages.box
 				@pages.formula(?inlineDisplay)
-					$ String(Table.at(question.steps, -1).l.pretty())
+					$ String(Table.at(question.steps, -1).l)
 					=
-					$ String(Table.at(question.steps, -1).r.pretty())
+					$ String(Table.at(question.steps, -1).r)
 				end
 				if Table.at(question.steps, -1).r2?
 					\sou\s

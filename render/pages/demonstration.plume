@@ -79,7 +79,7 @@ macro approxInstruction(value, approx, unit)
 		if sx != ax
 			tronquée\s
 			if approx == 0
-				if unit
+				if unit and unit != " "
 					au $(m(unit))
 				else
 					à l'unité
@@ -92,7 +92,7 @@ macro approxInstruction(value, approx, unit)
 				elseif approx == 3
 					au milième
 				end
-				if unit
+				if unit and unit != " "
 					\sde $(m(unit))
 				end
 			end

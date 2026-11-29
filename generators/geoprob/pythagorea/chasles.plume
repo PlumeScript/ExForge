@@ -48,11 +48,15 @@ PythagoreaChaslesFirst: macro(sourceGenerator)
 			let keptHyps = $Table()
 			let removedLength
 			set removedLengthPos = $ removedLengthPos % len(source.hypotheses)
+			// remove exactly one given length: once it is found, every other
+			// length is kept (without the "not removedLength" guards, a
+			// removedLengthPos == 0 also matched the second length, so it was
+			// dropped as well and the question lost a hypothesis)
 			for i, h in enumerate(source.hypotheses)
-				if h.type == "length" and removedLengthPos == 0
+				if not removedLength and h.type == "length" and removedLengthPos == 0
 					set removedLength = $h
 				else
-					if h.type == "length"
+					if not removedLength and h.type == "length"
 						set removedLengthPos -= 1
 					end
 					run $ Table.append(keptHyps, h)
@@ -127,7 +131,7 @@ end
 /*
 Generate a Pythagorean + Chasles proof\: the target of the source question is split into two parts at a point $code(I) of its segment (one part given, the other is the target) — the student applies Pythagoras, then Chasles.$newline
 $posParam(Generator, sourceGenerator, 1) the source question generator (a $code(PythagoreaDirect1/2) or a $code(PythagoreaIsoscelesDirect1/2)).$newline
-The target length must be a plain integer >= 2, otherwise the question is rejected and the factory redraws (irrational targets are then never drawn).
+The target length must be a plain integer >= 2, otherwise the question is rejected and the factory redraws (irrational targets are then never drawn). The target of every current Direct/Isosceles source is irrational, so this factory is dead with them - use it only with a source whose target is a plain integer.
 */
 PythagoreaChaslesLast: macro(sourceGenerator)
 	@QuestionFactory
@@ -207,7 +211,8 @@ end
 /*
 Chasles midpoint variant, first step\: one of the given lengths is a half segment whose midpoint is a key point of the figure (the foot of the altitude of an isosceles triangle, the intersection of the diagonals of a rhombus or a square); the whole segment is given instead, so the student must halve it before using Pythagoras.$newline
 $posParam(Generator, sourceGenerator, 1) the source question generator (a $code(PythagoreaDirect1/2) or a $code(PythagoreaIsoscelesDirect1/2) whose figure carries the midpoint).$newline
-$Param(String, midIn, heightIso) the figure that carries the midpoint\: $code(heightIso), $code(rhombus) or $code(squareDiag); a single string that must match the source $code(hiddenIn) (it is not drawn).
+$Param(String, midIn, heightIso) the figure that carries the midpoint\: $code(heightIso), $code(rhombus) or $code(squareDiag); a single string that must match the source $code(hiddenIn) (it is not drawn).$newline
+The source must give one of the halved segments as a hypothesis (a $code(PythagoreaDirect1) with $code(hiddenIn\: heightIso) or $code(rhombus), a $code(PythagoreaIsoscelesDirect1) with $code(hiddenIn\: squareDiag), ...); a source that never does raises on its first draw.
 */
 PythagoreaChaslesMidFirst: macro(sourceGenerator, midIn: heightIso)
 	@QuestionFactory
@@ -306,7 +311,8 @@ end
 /*
 Chasles midpoint variant, last step\: the sought length is a half segment whose midpoint is a key point of the figure (the foot of the altitude of an isosceles triangle, the intersection of the diagonals of a rhombus or a square); the whole segment is asked instead, so the student must double the half found after using Pythagoras.$newline
 $posParam(Generator, sourceGenerator, 1) the source question generator (a $code(PythagoreaDirect1/2) or a $code(PythagoreaIsoscelesDirect1/2) whose figure carries the midpoint, the target being the half segment).$newline
-$Param(String, midIn, heightIso) the figure that carries the midpoint\: $code(heightIso), $code(rhombus) or $code(squareDiag); a single string that must match the source $code(hiddenIn) (it is not drawn).
+$Param(String, midIn, heightIso) the figure that carries the midpoint\: $code(heightIso), $code(rhombus) or $code(squareDiag); a single string that must match the source $code(hiddenIn) (it is not drawn).$newline
+The target of the source must be one of the halved segments (a $code(PythagoreaDirect2) with $code(hiddenIn\: heightIso) or $code(rhombus), a $code(PythagoreaIsoscelesDirect2) with $code(hiddenIn\: squareDiag), ...); a source whose target is not raises on its first draw.
 */
 PythagoreaChaslesMidLast: macro(sourceGenerator, midIn: heightIso)
 	@QuestionFactory

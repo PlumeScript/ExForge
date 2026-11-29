@@ -414,6 +414,8 @@ SumAnglesTriangle: macro(Number precision: 1, hiddenIn:, ?rightSought, ?rightGiv
 						raise The shape "$hiddenIn" hides the right angle\: the any flag is useless with it.
 					end
 					if tri.mode == "iso45"
+						// the 45° is an exact value of the shape (square / right
+						// isosceles): never round it
 						set x = 45
 					else
 						set x = $ (x / precision).floor() * precision

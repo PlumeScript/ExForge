@@ -119,7 +119,7 @@ end
 /*
 Generate a Pythagorean + Chasles proof\: the target of the source question is split into two parts at a point $code(I) of its segment (one part given, the other is the target) — the student applies Pythagoras, then Chasles.$newline
 $posParam(Generator, sourceGenerator, 1) the source question generator (a $code(PythagoreaDirect1/2) or a $code(PythagoreaIsoscelesDirect1/2)).$newline
-The target length must be a plain integer >= 2, otherwise the question is rejected and the factory redraws (irrational targets are then never drawn). The target of every current Direct/Isosceles source is irrational, so this factory is dead with them - use it only with a source whose target is a plain integer.
+The target length must be a plain integer >= 2, otherwise the question is rejected and the factory redraws (an irrational target is then never drawn — e.g. a Direct source without `?rational` or any Isosceles source is a dead source, the factory only draws its other leaves).
 */
 PythagoreaChaslesLast: macro(sourceGenerator)
 	@QuestionFactory

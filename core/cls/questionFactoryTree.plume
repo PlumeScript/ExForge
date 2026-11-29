@@ -176,34 +176,6 @@ ref QuestionFactoryTree: macro()
 		return $result
 	end
 
-	// Uniform mix: self and every group of the list become ONE child node
-	// with equal weight (1 each), whatever its internal structure — no leaf
-	// counting. A 2-leaf group and a single factory both take the same 1/N
-	// share. Usage: tree.mix($Table(group1, group2, ...)) — the list must be
-	// built inline (table values passed through variables get stringified).
-	// Contrast: "+" merges leaves into one flat weighted pool; "*" merges
-	// the two sides at weight 1 each (a numeric operand N multiplies the
-	// other side's weight, so x*N repeats x N times): single-leaf sides
-	// flatten into this level, multi-leaf sides stay atomic — an all-factory
-	// chain is 50/50 at every level, so its last factor wins half the draws.
-	mix: macro(groups)
-		let result = $QuestionFactoryTree()
-		run $ result.addSubTree(self, 1)
-		for g in groups
-			let gg = $g.type?
-			if gg == "QuestionFactory"
-				let single = $QuestionFactoryTree()
-				run $ single.addLeaf(g, 1)
-				run $ result.addSubTree(single, 1)
-			elseif gg == "QuestionFactoryTree"
-				run $ result.addSubTree(g, 1)
-			else
-				raise Error\: cannot mix "QuestionFactoryTree" and "$gg"
-			end
-		end
-		return $result
-	end
-
 	meta powr: macro(Number r)
 		if r <= 0
 			raise Exposant must be greater than zero.
@@ -595,4 +567,38 @@ ref QuestionFactoryTree: macro()
 		end
 		return $total
 	end
+end
+
+/*
+Uniform mix of a list of groups: each QuestionFactory/QuestionFactoryTree of
+the list becomes ONE child node with equal weight (1 each), whatever its
+internal structure — no leaf counting. A 2-leaf group and a single factory
+both take the same 1/N share. Usage:
+$QuestionMix($Table(group1, group2, ...)) — the list must be built inline
+(table values passed through variables get stringified); for a multiline
+list, wrap it in $(...) (a value-mode call args list cannot be multiline).
+Contrast: "+" merges leaves into one flat weighted pool; "*" merges the two
+sides at weight 1 each (a numeric operand N multiplies the other side's
+weight, so x*N repeats x N times): single-leaf sides flatten into this
+level, multi-leaf sides stay atomic — an all-factory chain is 50/50 at every
+level, so its last factor wins half the draws.
+*/
+ref QuestionMix: macro(groups)
+	if len(groups) < 1
+		raise QuestionMix requires at least one group.
+	end
+	let result = $QuestionFactoryTree()
+	for g in groups
+		let gg = $g.type?
+		if gg == "QuestionFactory"
+			let single = $QuestionFactoryTree()
+			run $ single.addLeaf(g, 1)
+			run $ result.addSubTree(single, 1)
+		elseif gg == "QuestionFactoryTree"
+			run $ result.addSubTree(g, 1)
+		else
+			raise Error\: QuestionMix group must be a QuestionFactory or a QuestionFactoryTree, got "$gg"
+		end
+	end
+	return $result
 end

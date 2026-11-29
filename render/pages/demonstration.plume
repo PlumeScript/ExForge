@@ -146,8 +146,15 @@ ref shortSolutionTable: macro(question)
 	let rows = $Table()
 	for step in question.steps
 		if step.type == "sentence"
-			let rowText = do
-				text: $(joinShortSentence(step))
+			let rowText = $empty
+			if step.short?
+				set rowText = do
+					text: $step.short
+				end
+			else
+				set rowText = do
+					text: $(joinShortSentence(step))
+				end
 			end
 			run $ Table.append(rows, rowText)
 		else

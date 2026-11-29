@@ -292,6 +292,7 @@ PythagoreaChaslesMidFirst: macro(sourceGenerator)
 				steps: do
 					- do
 						type: sentence
+						short: $md.short
 						...sent
 					end
 					- do
@@ -365,6 +366,7 @@ PythagoreaChaslesMidLast: macro(sourceGenerator)
 					- do
 						type: sentence
 						- $md.sentence
+						short: $md.short
 					end
 					- do
 						type: eqn

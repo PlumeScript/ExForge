@@ -248,6 +248,7 @@ ref midpointData: macro(midIn, L0, L1, L2, L3, L4)
 			half1: $L3$L2
 			whole1: $L1$L2
 			sentence: Comme le triangle $m($L0$L1$L2) est isocèle en $m($L0) et $m($L0$L3) est la hauteur issue de $m($L0), $m($L3) est le milieu de $m([$L1$L2]).
+			short: $m($L3) est le milieu de $m([$L1$L2]).
 			half2: $empty
 			whole2: $empty
 		end
@@ -258,6 +259,7 @@ ref midpointData: macro(midIn, L0, L1, L2, L3, L4)
 			half2: $L4$L1
 			whole2: $L1$L3
 			sentence: Comme $m($L0$L1$L2$L3) est un losange, ses diagonales se coupent en leur milieu : $m($L4) est le milieu de $m([$L0$L2]) et de $m([$L1$L3]).
+			short: $m($L4) est le milieu de $m([$L0$L2]) et de $m([$L1$L3]).
 		end
 	elseif midIn == "squareDiag"
 		do
@@ -266,12 +268,14 @@ ref midpointData: macro(midIn, L0, L1, L2, L3, L4)
 			half2: $L4$L1
 			whole2: $L1$L3
 			sentence: Comme $m($L0$L1$L2$L3) est un carré, ses diagonales se coupent en leur milieu : $m($L4) est le milieu de $m([$L0$L2]) et de $m([$L1$L3]).
+			short: $m($L4) est le milieu de $m([$L0$L2]) et de $m([$L1$L3]).
 		end
 	elseif midIn == "centreCirc"
 		do
 			half1: $L0$L3
 			whole1: $L1$L2
 			sentence: Comme le triangle $m($L0$L1$L2) est rectangle en $m($L0), le centre $m($L3) du cercle circonscrit est le milieu de $m([$L1$L2]).
+			short: $m($L3) est le milieu de $m([$L1$L2]).
 			half2: $empty
 			whole2: $empty
 		end

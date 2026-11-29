@@ -272,11 +272,14 @@ PythagoreaChaslesMidFirst: macro(sourceGenerator)
 			run $ Table.append(sent, md.sentence)
 			// the source sentence block ends with the "D'après le théorème
 			// de Pythagore" trigger — the theorem is applied only once the
-			// midpoint is used, so it is restated after the halving block
+			// midpoint is used, so the right-triangle sentence is restated
+			// right before the trigger, after the halving block
 			let pyth = $ source.steps[1][len(source.steps[1])]
+			let sent2 = $Table()
 			for i in seq(1, len(source.steps[1]) - 1)
-				run $ Table.append(sent, source.steps[1][i])
+				run $ Table.append(sent2, source.steps[1][i])
 			end
+			run $ Table.append(sent2, pyth)
 
 			@Question(demonstration)
 				unit: $source.unit
@@ -297,7 +300,7 @@ PythagoreaChaslesMidFirst: macro(sourceGenerator)
 					end
 					- do
 						type: sentence
-						- $pyth
+						...sent2
 					end
 					for i in seq(2, len(source.steps))
 						let st = $source.steps[i]

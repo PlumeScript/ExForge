@@ -100,10 +100,14 @@ end
 /*
 Rewrite a $ParamSet(simplifyRationnal) as a hole equality between the fraction and its simplification.
 */
-rationnalHoleEquality: macro(minP:, maxP:, maxE:, minN:, maxN:, minK: 2, maxK: 10)
+rationnalHoleEquality: macro(minP:, maxP:, maxE:, minN:, maxN:, minK: 2, maxK: 10, ?integer)
 	@QuestionFactory
 		parameters: do
-			- $ simplifyRationnal(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN, minK: minK, maxK: maxK)
+			if integer
+				- $ simplifyRationnalInteger(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN, minK: minK, maxK: maxK)
+			else
+				- $ simplifyRationnal(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN, minK: minK, maxK: maxK)
+			end
 			- $ Choice(1, 2, 3, 4)
 			- $ Choice(0, 1)
 		end
@@ -115,32 +119,51 @@ rationnalHoleEquality: macro(minP:, maxP:, maxE:, minN:, maxN:, minK: 2, maxK: 1
 				set a, b = ($b, $a)
 			end
 
+			if (holePos == 1 or holePos == 2) and type(a) == "number"
+				set holePos += 2
+			end
+			if (holePos == 3 or holePos == 4) and type(b) == "number"
+				set holePos -= 2
+			end
+
+
+			let lefti = if type(a) == "number"
+				$a
+			else
+				@Node(/)
+					- if holePos != 1
+						$ a.children[1]
+					else
+						\0...
+					end
+					- if holePos != 2
+						$ a.children[2]
+					else
+						\0...
+					end
+				end
+			end
+			let righti = if type(b) == "number"
+				$b
+			else
+				@Node(/)
+					- if holePos != 3
+						$ b.children[1]
+					else
+						\0...
+					end
+					- if holePos != 4
+						$ b.children[2]
+					else
+						\0...
+					end
+				end
+			end
+
 			@Question(calcRationnalHole)
 				instruction: do
-					left: @Node(/)
-						- if holePos != 1
-							$ a.children[1]
-						else
-							\0...
-						end
-						- if holePos != 2
-							$ a.children[2]
-						else
-							\0...
-						end
-					end
-					right: @Node(/)
-						- if holePos != 3
-							$ b.children[1]
-						else
-							\0...
-						end
-						- if holePos != 4
-							$ b.children[2]
-						else
-							\0...
-						end
-					end
+					left:$lefti
+					right: $righti
 				end
 				solution:do
 					left: $a

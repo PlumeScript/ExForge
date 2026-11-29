@@ -15,7 +15,7 @@ let shuffleList from $import(../utils)
 
 let s from $import(../../../core/utils/expression)
 
-let midpointData, midpointMark, splitLength from $import(./utils)
+let midpointData, splitLength from $import(./utils)
 let pages = $import(pages) // Should be in render
 let m = macro(x) $pages.formula($x, processor: ascii)
 
@@ -187,11 +187,9 @@ end
 
 /*
 Chasles midpoint variant, first step\: one of the given lengths is a half segment whose midpoint is a key point of the figure (the foot of the altitude of an isosceles triangle, the intersection of the diagonals of a rhombus or a square); the whole segment is given instead, so the student must halve it before using Pythagoras.$newline
-$posParam(Generator, sourceGenerator, 1) the source question generator (a $code(PythagoreaDirect1/2) or a $code(PythagoreaIsoscelesDirect1/2) whose figure carries the midpoint).$newline
-$Param(String, midIn, heightIso) the figure that carries the midpoint\: $code(heightIso), $code(rhombus) or $code(squareDiag); a single string that must match the source $code(hiddenIn) (it is not drawn).$newline
-The source must give one of the halved segments as a hypothesis (a $code(PythagoreaDirect1) with $code(hiddenIn\: heightIso) or $code(rhombus), a $code(PythagoreaIsoscelesDirect1) with $code(hiddenIn\: squareDiag), ...); a source that never does raises on its first draw.
+$posParam(Generator, sourceGenerator, 1) the source question generator, whose figure must carry the midpoint (a $code(PythagoreaDirect1/2) with $code(hiddenIn\: heightIso) or $code(rhombus), a $code(PythagoreaIsoscelesDirect1/2) with $code(hiddenIn\: squareDiag), ...); the figure is read from the source question, so a source drawing several midpoint figures ($code(hiddenIn\: [heightIso, rhombus])) works too. The source must give one of the halved segments as a hypothesis; a source whose figure carries no midpoint (plain triangle, non isosceles height, rectangle) raises on its first draw.
 */
-PythagoreaChaslesMidFirst: macro(sourceGenerator, midIn: heightIso)
+PythagoreaChaslesMidFirst: macro(sourceGenerator)
 	@QuestionFactory
 		parameters: do
 			- $sourceGenerator
@@ -201,10 +199,7 @@ PythagoreaChaslesMidFirst: macro(sourceGenerator, midIn: heightIso)
 		end
 		get: macro(source, shuffleSeed)
 			let L0, L1, L2, L3, L4 = $source.letters
-			let md = $ midpointData(midIn, L0, L1, L2, L3, L4)
-			if not String.contains(source.premise, $midpointMark(midIn))
-				raise The source figure does not carry the $midIn midpoint — its hiddenIn must match midIn (e.g. PythagoreaDirect1(hiddenIn: $midIn)).
-			end
+			let md = $ midpointData(source.hiddenIn, L0, L1, L2, L3, L4)
 
 			let hys0 = $Table()
 			let eqns = $Table()
@@ -266,6 +261,7 @@ PythagoreaChaslesMidFirst: macro(sourceGenerator, midIn: heightIso)
 				unit: $source.unit
 				approx: $source.approx
 				premise: $source.premise
+				hiddenIn: $source.hiddenIn
 				hypotheses: $hys
 				target: $source.target
 				letters: $source.letters
@@ -290,21 +286,16 @@ end
 
 /*
 Chasles midpoint variant, last step\: the sought length is a half segment whose midpoint is a key point of the figure (the foot of the altitude of an isosceles triangle, the intersection of the diagonals of a rhombus or a square); the whole segment is asked instead, so the student must double the half found after using Pythagoras.$newline
-$posParam(Generator, sourceGenerator, 1) the source question generator (a $code(PythagoreaDirect1/2) or a $code(PythagoreaIsoscelesDirect1/2) whose figure carries the midpoint, the target being the half segment).$newline
-$Param(String, midIn, heightIso) the figure that carries the midpoint\: $code(heightIso), $code(rhombus) or $code(squareDiag); a single string that must match the source $code(hiddenIn) (it is not drawn).$newline
-The target of the source must be one of the halved segments (a $code(PythagoreaDirect2) with $code(hiddenIn\: heightIso) or $code(rhombus), a $code(PythagoreaIsoscelesDirect2) with $code(hiddenIn\: squareDiag), ...); a source whose target is not raises on its first draw.
+$posParam(Generator, sourceGenerator, 1) the source question generator, whose figure must carry the midpoint and whose target is one of the halved segments (a $code(PythagoreaDirect2) with $code(hiddenIn\: heightIso) or $code(rhombus), a $code(PythagoreaIsoscelesDirect2) with $code(hiddenIn\: squareDiag), ...); the figure is read from the source question, so a source drawing several midpoint figures ($code(hiddenIn\: [heightIso, rhombus])) works too. A source whose figure carries no midpoint (plain triangle, non isosceles height, rectangle) raises on its first draw.
 */
-PythagoreaChaslesMidLast: macro(sourceGenerator, midIn: heightIso)
+PythagoreaChaslesMidLast: macro(sourceGenerator)
 	@QuestionFactory
 		parameters: do
 			- $sourceGenerator
 		end
 		get: macro(source)
 			let L0, L1, L2, L3, L4 = $source.letters
-			let md = $ midpointData(midIn, L0, L1, L2, L3, L4)
-			if not String.contains(source.premise, $midpointMark(midIn))
-				raise The source figure does not carry the $midIn midpoint — its hiddenIn must match midIn (e.g. PythagoreaDirect2(hiddenIn: $midIn)).
-			end
+			let md = $ midpointData(source.hiddenIn, L0, L1, L2, L3, L4)
 
 			let t = $source.target
 			let tname = $empty
@@ -333,6 +324,7 @@ PythagoreaChaslesMidLast: macro(sourceGenerator, midIn: heightIso)
 				unit: $source.unit
 				approx: $source.approx
 				premise: $source.premise
+				hiddenIn: $source.hiddenIn
 				hypotheses: $source.hypotheses
 				target: do
 					name: $tname

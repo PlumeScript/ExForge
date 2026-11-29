@@ -276,27 +276,8 @@ ref midpointData: macro(midIn, L0, L1, L2, L3, L4)
 			whole2: $empty
 		end
 	else
-		raise Unknown midpoint mode "$midIn".
+		raise The figure "$midIn" carries no midpoint — the Mid wrappers only work on sources whose hiddenIn is heightIso, rhombus, squareDiag or centreCirc.
 	end
-end
-// The marker of the midpoint figure in a source premise: the Mid wrappers
-// refuse a source whose figure does not carry the midpoint (a plain
-// triangle, a non isosceles height or a rectangle have no midpoint — the
-// solution would assert a false property).
-ref midpointMark: macro(midIn)
-	if midIn == "heightIso"
-		return isocèle
-	end
-	if midIn == "rhombus"
-		return losange
-	end
-	if midIn == "squareDiag"
-		return carré
-	end
-	if midIn == "centreCirc"
-		return cercle
-	end
-	raise Unknown midpoint mode "$midIn".
 end
 
 /*

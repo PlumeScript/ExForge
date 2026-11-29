@@ -77,6 +77,7 @@ PythagoreaDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational,
 				unit: $unit
 				approx: $approx
 				premise: $tri.intro
+				hiddenIn: $hiddenIn
 				hypotheses: $hys
 				target: do
 					name: $tri.leg1$tri.leg2
@@ -162,6 +163,7 @@ PythagoreaDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational,
 				unit: $unit
 				approx: $approx
 				premise: $tri.intro
+				hiddenIn: $hiddenIn
 				hypotheses: $hys
 				target: do
 					name: $tri.right$tri.leg2
@@ -233,6 +235,7 @@ PythagoreaIsoscelesDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium)
 				unit: $unit
 				approx: $approx
 				premise: $tri.intro,
+				hiddenIn: $hiddenIn
 				hypotheses: $hys
 				target: do
 					name: $tri.leg1$tri.leg2
@@ -296,6 +299,7 @@ PythagoreaIsoscelesDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium)
 				unit: $unit
 				approx: $approx
 				premise: $tri.intro,
+				hiddenIn: $hiddenIn
 				hypotheses: $hys
 				target: do
 					name: $tri.right$tri.leg1
@@ -365,6 +369,7 @@ PythagoreaCirc1: macro(approx:, unit:\s, ?easy, ?medium)
 				unit: $unit
 				approx: $approx
 				premise: $tri.intro
+				hiddenIn: centreCirc
 				hypotheses: $hys
 				target: do
 					name: $tri.right$tri.leg2
@@ -435,6 +440,7 @@ PythagoreaCirc2: macro(approx:, unit:\s, ?easy, ?medium)
 				unit: $unit
 				approx: $approx
 				premise: $tri.intro
+				hiddenIn: centreCirc
 				hypotheses: $hys
 				target: do
 					name: $tri.right$L3

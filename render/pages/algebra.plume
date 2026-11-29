@@ -8,6 +8,7 @@ Licensed under the MIT License — see LICENSE for details.
 let pages = $import(pages)
 let ardoise = $import(ardoise)
 let renderLatexAST, renderEqn from $import(./utils)
+let s from $import(../../core/utils/expression)
 
 eq: do
 	instruction:macro(question)
@@ -48,16 +49,16 @@ eqn: do
 		else
 			@pages.box
 				@pages.formula(?inlineDisplay)
-					$ String(Table.at(question.steps, -1).l)
+					$ s(Table.at(question.steps, -1).l).pretty()
 					=
-					$ String(Table.at(question.steps, -1).r)
+					$ s(Table.at(question.steps, -1).r).pretty()
 				end
 				if Table.at(question.steps, -1).r2?
 					\sou\s
 					@pages.formula(?inlineDisplay)
-						$ String(Table.at(question.steps, -1).l)
+						$ s(Table.at(question.steps, -1).l).pretty()
 						=
-						$ String(Table.at(question.steps, -1).r2)
+						$ s(Table.at(question.steps, -1).r2).pretty()
 					end
 				end
 			end

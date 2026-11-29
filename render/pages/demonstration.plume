@@ -49,8 +49,8 @@ macro joinHyps(hys, unit)
 	else
 		for i in seq(n)
 			$(m(hypContent(hys[i], unit)))
-			if i < n-1
-				if i == n-2
+			if i < n
+				if i == n-1
 					\set\s
 				else
 					,\s

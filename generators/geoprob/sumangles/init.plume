@@ -76,7 +76,7 @@ ref SumAnglesTriangleIsoscelesSummit: macro(Number precision: 1, hiddenIn:, ?rig
 				end
 				letters: $letters
 				steps: do
-					- $ solveSumAnglesIsoscelesSummit($tri.apex, $tri.base1, $tri.base2, a1, b)
+					- $ solveSumAnglesIsoscelesSummit(tri.apex, tri.base1, tri.base2, a1, b)
 				end
 			end
 		end
@@ -150,7 +150,7 @@ ref SumAnglesTriangleIsoscelesBase: macro(Number precision: 1, hiddenIn:, ?right
 							- $m($tri.base1$tri.apex$tri.base2) est un triangle rectangle isocèle en $m($tri.apex).
 						end
 					end
-					- $ solveSumAnglesIsoscelesBase($tri.apex, $tri.base1, $tri.base2, a1, b, which)
+					- $ solveSumAnglesIsoscelesBase(tri.apex, tri.base1, tri.base2, a1, b, which)
 				end
 			end
 		end
@@ -400,7 +400,7 @@ SumAnglesTriangle: macro(Number precision: 1, hiddenIn:, ?rightSought, ?rightGiv
 					set targetName = $sHat
 					set targetValue = $sVal
 					set steps = do
-						- $ solveSumAnglesSought(hat($B, $A, $C), hat($A, $B, $C), hat($A, $C, $B), pos, vA, 90, vC)
+						- $ solveSumAnglesSought(hat(B, A, C), hat(A, B, C), hat(A, C, B), pos, vA, 90, vC)
 					end
 				else
 					if rightSought or rightGiven or isoscelesHidden
@@ -425,7 +425,7 @@ SumAnglesTriangle: macro(Number precision: 1, hiddenIn:, ?rightSought, ?rightGiv
 					set targetName = hat($A$B$C)
 					set targetValue = $a3
 					set steps = do
-						- $ solveSumAnglesSought(hat($B, $A, $C), hat($A, $B, $C), hat($A, $C, $B), 2, a1, a3, a2)
+						- $ solveSumAnglesSought(hat(B, A, C), hat(A, B, C), hat(A, C, B), 2, a1, a3, a2)
 					end
 				end
 				let hys = $ shuffleList(hys0, shuffleSeed)
@@ -472,23 +472,23 @@ SumAnglesTriangleEquilateral: macro()
 			let g = $empty
 			let mm = $empty
 			if p == 1
-				set g = $Table($B, $A, $C)
-				set mm = $Table($A, $B, $C)
-				set given = $hat($B, $A, $C)
-				set missing = $hat($A, $B, $C)
-				set third = $hat($A, $C, $B)
+				set g = $Table(B, A, C)
+				set mm = $Table(A, B, C)
+				set given = $hat(B, A, C)
+				set missing = $hat(A, B, C)
+				set third = $hat(A, C, B)
 			elseif p == 2
-				set g = $Table($A, $B, $C)
-				set mm = $Table($B, $A, $C)
-				set given = $hat($A, $B, $C)
-				set missing = $hat($B, $A, $C)
-				set third = $hat($A, $C, $B)
+				set g = $Table(A, B, C)
+				set mm = $Table(B, A, C)
+				set given = $hat(A, B, C)
+				set missing = $hat(B, A, C)
+				set third = $hat(A, C, B)
 			else
-				set g = $Table($A, $C, $B)
-				set mm = $Table($A, $B, $C)
-				set given = $hat($A, $C, $B)
-				set missing = $hat($A, $B, $C)
-				set third = $hat($B, $A, $C)
+				set g = $Table(A, C, B)
+				set mm = $Table(A, B, C)
+				set given = $hat(A, C, B)
+				set missing = $hat(A, B, C)
+				set third = $hat(B, A, C)
 			end
 			set g1, g2, g3 = $g
 			set m1, m2, m3 = $mm

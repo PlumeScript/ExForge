@@ -231,7 +231,7 @@ SumAnglesParallelogramRectangleEnigm: macro(Number precision: 1, ?no)
 				letters: $letters
 				note: Le parallélogramme $m($A$B$C$D) est-il un rectangle\s?
 				steps: do
-					- $ solveSumAnglesSought(hat($B, $A, $C), hat($A, $B, $C), hat($A, $C, $B), 2, vA, targetValue, vC)
+					- $ solveSumAnglesSought(hat(B, A, C), hat(A, B, C), hat(A, C, B), 2, vA, targetValue, vC)
 					- do
 						type: sentence
 						- $conclusion
@@ -315,7 +315,7 @@ SumAnglesParallelogramLosangeEnigm: macro(Number precision: 1, ?no)
 				letters: $letters
 				note: Le parallélogramme $m($A$B$C$D) est-il un losange\s?
 				steps: do
-					- $ solveSumAnglesSought(hat($B, $A, $C), hat($A, $B, $C), hat($A, $C, $B), 3, vA, vB, vC)
+					- $ solveSumAnglesSought(hat(B, A, C), hat(A, B, C), hat(A, C, B), 3, vA, vB, vC)
 					- do
 						type: sentence
 						- $conclusion
@@ -396,7 +396,7 @@ SumAnglesParallelogramSquareEnigm: macro(Number precision: 1, ?no)
 				letters: $letters
 				note: Le parallélogramme $m($A$B$C$D) est-il un carré\s?
 				steps: do
-					- $ solveSumAnglesSought(hat($B, $A, $C), hat($A, $B, $C), hat($A, $C, $B), 3, vA, vB, vC)
+					- $ solveSumAnglesSought(hat(B, A, C), hat(A, B, C), hat(A, C, B), 3, vA, vB, vC)
 					- do
 						type: sentence
 						- $conclusion

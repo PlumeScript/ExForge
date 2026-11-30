@@ -201,9 +201,10 @@ If $code(minPeriod) is set to $formula(0), you can use $Param(Number, minDecimal
 Dividende will be between $Param(Number, minA, 2) and $Param(Number, maxA, 100).$newline
 Divisor will be between $Param(Number, minB, 2) and $Param(Number, maxB, 100).$newline
 Caped by compute.$newline
+The solution of an infinite decimal is a fraction, flag $code(\0?decimal) to show the truncated decimal with a trailing ellipsis$newline
 Flag $code(\0?frac) to print it as a fraction, $code(\0?greaterA) and $code(\0g?reaterB) to force $formula(a) or $formula(b) to be the greater, $code(\0?euclidean) to be shown as an integer division.
 */
-ref divQ2: macro(Number minA: 2, Number maxA:100, Number minB: 2, Number maxB:100, Number minPeriod: 1, Number maxPeriod: 2, period:, minCompute:, maxCompute:, minDecimalPart:, maxDecimalPart:, decimalPart:, compute:,?frac, ?greaterA, ?greaterB, ?euclidean)
+ref divQ2: macro(Number minA: 2, Number maxA:100, Number minB: 2, Number maxB:100, Number minPeriod: 1, Number maxPeriod: 2, period:, minCompute:, maxCompute:, minDecimalPart:, maxDecimalPart:, decimalPart:, compute:,?frac, ?decimal, ?greaterA, ?greaterB, ?euclidean)
 	if period
 		set minPeriod = $period
 		set maxPeriod = $period
@@ -293,11 +294,14 @@ ref divQ2: macro(Number minA: 2, Number maxA:100, Number minB: 2, Number maxB:10
 					$ Node("=", a, Node("+", Node("*", b, (a/b).floor()), a%b))
 				elseif period == 0
 					$(a/b)
-				else
+				elseif decimal
 					$String($(a/b)).sub(1, -1)...
+				else
+					$ Node("/", a, b)
 				end
 				solutionHideCalcul: $euclidean
 				euclidean: $euclidean
+				decimal: $decimal
 				period: $period
 				a: $a
 				b: $b

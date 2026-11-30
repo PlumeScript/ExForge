@@ -18,7 +18,7 @@ let FactNumberCls from $import(../../core/utils/factNumber)
 Compare two rationnals with same denominator.$newline
 Created with $ParamSet(FactNumber4)
 */
-rationnalFromNumerator: macro(minP:, maxP:, maxE:, minN:, maxN:, minK: 2, maxK: 10)
+rationnalFromNumerator: macro(minP: $empty, maxP: $empty, maxE: $empty, minN:, maxN:, minK: 2, maxK: 10)
 	@QuestionFactory
 		parameters: do
 			- $ FactNumber4(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN, minK: minK, maxK: maxK, ?sameDenominator, ?noSameNumerator)
@@ -95,7 +95,7 @@ end
 Compare two rationnals with same numerator.$newline
 Created with $ParamSet(FactNumber4)
 */
-rationnalFromDenominator: macro(minP:, maxP:, maxE:, minN:, maxN:, minK: 2, maxK: 10)
+rationnalFromDenominator: macro(minP: $empty, maxP: $empty, maxE: $empty, minN:, maxN:, minK: 2, maxK: 10)
 	@QuestionFactory
 		parameters: do
 			- $ FactNumber4(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN, minK: minK, maxK: maxK, ?sameDenominator, ?noSameNumerator)
@@ -160,7 +160,7 @@ rationnalFromDenominator: macro(minP:, maxP:, maxE:, minN:, maxN:, minK: 2, maxK
 	end
 end
 
-rationnalFromNumeratorAndDenominator: macro(minP:, maxP:, maxE:, minN:, maxN:, minK: 2, maxK: 10)
+rationnalFromNumeratorAndDenominator: macro(minP: $empty, maxP: $empty, maxE: $empty, minN:, maxN:, minK: 2, maxK: 10)
 	@QuestionFactory
 		parameters: do
 			- $ FactNumber4(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN, minK: minK, maxK: maxK, ?noSameNumerator)
@@ -210,7 +210,7 @@ Compare two rationnals using a pivot.$newline
 Ex\: $formula(\\frac a b < n < \\frac c d).$newline
 Created with $ParamSet(FactNumber4)
 */
-rationnalWithPivot: macro(minP:, maxP:, maxE:, minN:, maxN:, minK: 2, maxK: 10, pivot: 1)
+rationnalWithPivot: macro(minP: $empty, maxP: $empty, maxE: $empty, minN:, maxN:, minK: 2, maxK: 10, pivot: 1)
 	@QuestionFactory
 		parameters: do
 			- $ FactNumber4(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN, minK: minK, maxK: maxK, ?noSameNumerator)
@@ -276,7 +276,7 @@ end
 Compare a rationnals with an integer.$newline
 The integer is between $Param(Number, minK, 2) and $Param(Number, maxK, 10).
 */
-rationnalWithInteger: macro(minP:, maxP:, maxE:, minN:, maxN:, minK: 2, maxK: 10)
+rationnalWithInteger: macro(minP: $empty, maxP: $empty, maxE: $empty, minN:, maxN:, minK: 2, maxK: 10)
 	@QuestionFactory
 		parameters: do
 			- $ FactNumber2Coprimes(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN)

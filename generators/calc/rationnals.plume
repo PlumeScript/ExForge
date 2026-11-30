@@ -24,11 +24,21 @@ macro prettyFrac(a, b)
 	end
 end
 
+// Plain integer gcd for the per-question arithmetic (fast, no
+// FactNumberCls valuation-vector loops).
+macro igcdInt(a, b)
+	while b != 0
+		let t = $ a % b
+		set a, b = ($b, $t)
+	end
+	return $a
+end
+
 /*
 Generate a fraction $formula(\\frac{ak}{bk}) to simplify, where $code(a\, b) result of $ParamSet(FactNumber2Coprimes).$newline
 $code(k) is between $Param(Number, minK, 2) and $Param(Number, maxK, 10).
 */
-ref simplifyRationnal: macro(minP:, maxP:, maxE:, minN: 2, maxN: 1000, minK: 2, maxK: 10)
+ref simplifyRationnal: macro(minP: $empty, maxP: $empty, maxE: $empty, minN: 2, maxN: 1000, minK: 2, maxK: 10)
 	@QuestionFactory
 		parameters: do
 			- $ FactNumber2Coprimes(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN)
@@ -56,7 +66,7 @@ end
 Generate a fraction $formula(\\frac{nk}{k}) that simplifies to an integer $ParamSet(FactNumber).$newline
 $code(k) is between $Param(Number, minK, 2) and $Param(Number, maxK, 10).
 */
-ref simplifyRationnalInteger: macro(minP:, maxP:, maxE:, minN: 2, maxN: 1000, minK: 2, maxK: 10)
+ref simplifyRationnalInteger: macro(minP: $empty, maxP: $empty, maxE: $empty, minN: 2, maxN: 1000, minK: 2, maxK: 10)
 	@QuestionFactory
 		parameters: do
 			- $ FactNumber(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN)
@@ -77,7 +87,7 @@ end
 /*
 Generate an irreducible fraction with $ParamSet(FactNumber2Coprimes)
 */
-ref simplifyRationnalIrreductible: macro(minP:, maxP:, maxE:, minN: 2, maxN: 1000, minK: 2, maxK: 10)
+ref simplifyRationnalIrreductible: macro(minP: $empty, maxP: $empty, maxE: $empty, minN: 2, maxN: 1000, minK: 2, maxK: 10)
 	@QuestionFactory
 		parameters: do
 			- $ FactNumber2Coprimes(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN)
@@ -100,7 +110,7 @@ end
 /*
 Rewrite a $ParamSet(simplifyRationnal) as a hole equality between the fraction and its simplification.
 */
-rationnalHoleEquality: macro(minP:, maxP:, maxE:, minN:, maxN:, minK: 2, maxK: 10, ?integer)
+rationnalHoleEquality: macro(minP: $empty, maxP: $empty, maxE: $empty, minN:, maxN:, minK: 2, maxK: 10, ?integer)
 	@QuestionFactory
 		parameters: do
 			if integer
@@ -179,7 +189,7 @@ end
 Generate two fractions to rewrite with a common denominator. Use $ParamSet(FactNumber4).$newline
 Support $code(\0?integer), $code(\0?coprime) and $code(\0?multiple).
 */
-reduceCommonDenominator: macro(minP:, maxP:, maxE:, minN:, maxN:, minK: 2, maxK: 10, ?multiple, ?coprime, ?integer)
+reduceCommonDenominator: macro(minP: $empty, maxP: $empty, maxE: $empty, minN:, maxN:, minK: 2, maxK: 10, ?multiple, ?coprime, ?integer)
 	if integer and (multiple or coprime)
 		raise Integer flag must be used alone
 	end
@@ -210,9 +220,9 @@ reduceCommonDenominator: macro(minP:, maxP:, maxE:, minN:, maxN:, minK: 2, maxK:
 					set a, b, c, d = ($c, $d, $a, $b)
 				end
 
-				let e = $ b.lcm(d)
-				let as = $ a.value * e.value / b.value
-				let cs = $ c.value * e.value / d.value
+				let e = $ b.value / igcdInt(b.value, d.value) * d.value
+				let as = $ a.value * (e / b.value)
+				let cs = $ c.value * (e / d.value)
 
 				instruction: do
 					- @prettyFrac
@@ -227,11 +237,11 @@ reduceCommonDenominator: macro(minP:, maxP:, maxE:, minN:, maxN:, minK: 2, maxK:
 				solution: do
 					- @prettyFrac
 						- $as
-						- $e.value
+						- $e
 					end
 					- @prettyFrac
 						- $cs
-						- $e.value
+						- $e
 					end
 				end
 			end
@@ -246,7 +256,7 @@ Use flag $code(\0?percentage) to rewrite one fraction as $formula(a%).$newline
 Use flag $code(\0?noSimplification) to prevent simplification..$newline
 Use flag $code(\0?noNegative) to prevent negatives numbers.
 */
-addSubRationnal: macro(minP:, maxP:, maxE:, minN:, maxN:, minK: 2, maxK: 10, ?sameDenominator, ?noSameNumerator, ?multiple, ?coprime, ?integer, ?percentage, ?noSimplification, ?noNegative)
+addSubRationnal: macro(minP: $empty, maxP: $empty, maxE: $empty, minN:, maxN:, minK: 2, maxK: 10, ?sameDenominator, ?noSameNumerator, ?multiple, ?coprime, ?integer, ?percentage, ?noSimplification, ?noNegative)
 	@QuestionFactory
 		parameters: do
 			if integer
@@ -275,9 +285,9 @@ addSubRationnal: macro(minP:, maxP:, maxE:, minN:, maxN:, minK: 2, maxK: 10, ?sa
 					set a, b, c, d = ($c, $d, $a, $b)
 				end
 
-				let bottom = $ b.lcm(d)
-				let left  = $ a.value * bottom.value / b.value
-				let right = $ c.value * bottom.value / d.value
+				let bottom = $ b.value / igcdInt(b.value, d.value) * d.value
+				let left  = $ a.value * (bottom / b.value)
+				let right = $ c.value * (bottom / d.value)
 
 				if opp == "-"
 					set right *= -1
@@ -288,8 +298,12 @@ addSubRationnal: macro(minP:, maxP:, maxE:, minN:, maxN:, minK: 2, maxK: 10, ?sa
 					set a, b, c, d = ($c, $d, $a, $b)
 				end
 
-				let top = $ FactNumberCls.fromNumber(left + right)
-				let k = $ top.gcd(bottom)
+				let top = $ left + right
+				let k = if top == 0
+					1
+				else
+					$ igcdInt(top, bottom)
+				end
 
 				instruction: @Node($opp)
 					- if percentage and b.value == 100
@@ -310,29 +324,29 @@ addSubRationnal: macro(minP:, maxP:, maxE:, minN:, maxN:, minK: 2, maxK: 10, ?sa
 					end
 				end
 				beforeSimplification: @prettyFrac
-					- $top.value
-					- $bottom.value
+					- $top
+					- $bottom
 				end
 				simplification: if noSimplification
 					1
 				else
-					$k.value
+					$k
 				end
 				solution: if noSimplification
 					@Node(/)
-						- $ top.value
-						- $ bottom.value
+						- $ top
+						- $ bottom
 					end
-				elseif top.value/bottom.value == (top.value/bottom.value).floor()
-					$ top.value/bottom.value
+				elseif top/bottom == (top/bottom).floor()
+					$ top/bottom
 				else
 					@Node(/)
-						- $ top.value / k.value
-						- $ bottom.value / k.value
+						- $ top / k
+						- $ bottom / k
 					end
 				end
 				usualTrap: if b.value != d.value
-					if (a.value + c.value)/(b.value + d.value) != top.value/bottom.value
+					if (a.value + c.value)/(b.value + d.value) != top/bottom
 						@prettyFrac
 							- $ a.value + c.value
 							- $ b.value + d.value
@@ -365,7 +379,7 @@ Use flag $code(\0?integer) to generate a multiplication between a integer and a 
 Use flag $code(\0?percentage) to rewrite one fraction as $formula(a%).$newline
 Use flag $code(\0?noSimplification) to prevent simplification.
 */
-ref mulRationnal: macro(minP:, maxP:, maxE:, minN:, maxN:, minK:, maxK:, ?percentage, ?integer, ?noSimplification)
+ref mulRationnal: macro(minP: $empty, maxP: $empty, maxE: $empty, minN:, maxN:, minK:, maxK:, ?percentage, ?integer, ?noSimplification)
 	@QuestionFactory
 		parameters:do
 			if integer
@@ -390,12 +404,12 @@ ref mulRationnal: macro(minP:, maxP:, maxE:, minN:, maxN:, minK:, maxK:, ?percen
 				set a, b, c, d = ($c, $d, $a, $b)
 			end
 
-			let top    = $ a*c
-			let bottom = $ b*d
-			let k = $ top.gcd(bottom)
+			let top    = $ a.value * c.value
+			let bottom = $ b.value * d.value
+			let k = $ igcdInt(top, bottom)
 
 			// Expensive
-			if minK and k.value < minK or maxK and k.value > maxK
+			if minK and k < minK or maxK and k > maxK
 				return
 			end
 
@@ -433,23 +447,23 @@ ref mulRationnal: macro(minP:, maxP:, maxE:, minN:, maxN:, minK:, maxK:, ?percen
 					end
 				end
 				beforeSimplification: @Node(/)
-					- $top.value
-					- $bottom.value
+					- $top
+					- $bottom
 				end
 				simplification: if noSimplification
 					1
 				else
-					$k.value
+					$k
 				end
 				solution: if noSimplification
 					@Node(/)
-						- $top.value
-						- $bottom.value
+						- $top
+						- $bottom
 					end
 				else
 					@prettyFrac
-						- $ top.value / k.value
-						- $ bottom.value / k.value
+						- $ top / k
+						- $ bottom / k
 					end
 				end
 				usualTrap: if d.value != 1

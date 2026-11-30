@@ -613,45 +613,33 @@ SumAnglesTriangleEquilateral: macro()
 		end
 		get: macro(p, letters, shuffleSeed)
 			let A, B, C = $letters
-			let g1 = $empty
-			let g2 = $empty
-			let g3 = $empty
-			let m1 = $empty
-			let m2 = $empty
-			let m3 = $empty
 			let given = $empty
 			let missing = $empty
 			let third = $empty
-			let g = $empty
-			let mm = $empty
+			let targetName = $empty
 			if p == 1
-				set g = $Table(B, A, C)
-				set mm = $Table(A, B, C)
-				set given = $hat(B, A, C)
-				set missing = $hat(A, B, C)
-				set third = $hat(A, C, B)
+				set targetName = $B$A$C
+				set given = $hat($A, $B, $C)
+				set missing = $hat($B, $A, $C)
+				set third = $hat($A, $C, $B)
 			elseif p == 2
-				set g = $Table(A, B, C)
-				set mm = $Table(B, A, C)
-				set given = $hat(A, B, C)
-				set missing = $hat(B, A, C)
-				set third = $hat(A, C, B)
+				set targetName = $A$B$C
+				set given = $hat($B, $A, $C)
+				set missing = $hat($A, $B, $C)
+				set third = $hat($A, $C, $B)
 			else
-				set g = $Table(A, C, B)
-				set mm = $Table(A, B, C)
-				set given = $hat(A, C, B)
-				set missing = $hat(A, B, C)
-				set third = $hat(B, A, C)
+				set targetName = $A$C$B
+				set given = $hat($B, $A, $C)
+				set missing = $hat($A, $C, $B)
+				set third = $hat($A, $B, $C)
 			end
-			set g1, g2, g3 = $g
-			set m1, m2, m3 = $mm
 
 			@Question(demonstration)
 				unit: °
 				premise: Soit $m($A$B$C) un triangle équilatéral
 				hypotheses: $Table()
 				target: do
-					name: $m1$m2$m3
+					name: $targetName
 					type: angle
 					value: 60
 				end

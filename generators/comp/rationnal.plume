@@ -26,10 +26,21 @@ rationnalFromNumerator: macro(minP:, maxP:, maxE:, minN:, maxN:, minK: 2, maxK: 
 		get: macro(abcd)
 			let a, b, c, d = $abcd
 
-			let solution = if a.value<c.value
+			// Exact comparison in integers: a/b < c/d iff a*d < c*b (no division)
+			let solution = if a.value*d.value<c.value*b.value
+				<
+			elseif a.value*d.value>c.value*b.value
+				>
+			else
+				=
+			end
+			// The opposite relation: a/b < c/d with a = c means b > d
+			let opposite = if solution == "<"
+				>
+			elseif solution == ">"
 				<
 			else
-				>
+				=
 			end
 
 			let left = @Node(/)
@@ -50,9 +61,30 @@ rationnalFromNumerator: macro(minP:, maxP:, maxE:, minN:, maxN:, minK: 2, maxK: 
 					- $left
 					- $right
 				end
-				help: @Node($solution)
-					- $a.value
-					- $c.value
+				// Hint: the discriminating comparison, true in every case
+				// (same denominator: numerators, same numerator: denominators,
+				// otherwise the cross products)
+				help: if b.value == d.value
+					@Node($solution)
+						- $a.value
+						- $c.value
+					end
+				elseif a.value == c.value
+					@Node($opposite)
+						- $b.value
+						- $d.value
+					end
+				else
+					@Node($solution)
+						- @Node(*)
+							- $a.value
+							- $d.value
+						end
+						- @Node(*)
+							- $c.value
+							- $b.value
+						end
+					end
 				end
 			end
 		end
@@ -71,10 +103,13 @@ rationnalFromDenominator: macro(minP:, maxP:, maxE:, minN:, maxN:, minK: 2, maxK
 		get: macro(abcd)
 			let b, a, d, c = $abcd
 
-			let solution = if a.value<c.value
+			// Exact comparison in integers: a/b < c/d iff a*d < c*b (no division)
+			let solution = if a.value*d.value<c.value*b.value
 				<
-			else
+			elseif a.value*d.value>c.value*b.value
 				>
+			else
+				=
 			end
 
 			let left = @Node(/)
@@ -95,9 +130,30 @@ rationnalFromDenominator: macro(minP:, maxP:, maxE:, minN:, maxN:, minK: 2, maxK
 					- $left
 					- $right
 				end
-				help: @Node($solution)
-					- $d.value
-					- $b.value
+				// Hint: the discriminating comparison, true in every case
+				// (same numerator: denominators, same denominator: numerators,
+				// otherwise the cross products)
+				help: if a.value == c.value
+					@Node($solution)
+						- $d.value
+						- $b.value
+					end
+				elseif b.value == d.value
+					@Node($solution)
+						- $a.value
+						- $c.value
+					end
+				else
+					@Node($solution)
+						- @Node(*)
+							- $a.value
+							- $d.value
+						end
+						- @Node(*)
+							- $c.value
+							- $b.value
+						end
+					end
 				end
 			end
 		end
@@ -117,10 +173,13 @@ rationnalFromNumeratorAndDenominator: macro(minP:, maxP:, maxE:, minN:, maxN:, m
 		get: macro(abcd)
 			let b, a, d, c = $abcd
 
-			let solution = if a.value<c.value
+			// Exact comparison in integers: a/b < c/d iff a*d < c*b (no division)
+			let solution = if a.value*d.value<c.value*b.value
 				<
-			else
+			elseif a.value*d.value>c.value*b.value
 				>
+			else
+				=
 			end
 
 			let left = @Node(/)

@@ -9,7 +9,8 @@ Licensed under the MIT License — see LICENSE for details.
 // `instruction` string:
 //   - premise    the opening sentence ("Soit ABC un triangle rectangle en A")
 //   - hypotheses the given values, a list of (name:, value:, type:) tables,
-//                already shuffled by the generator
+//                already shuffled by the generator (an angle name gets its
+//                \widehat, rendered with the tex processor like the solution)
 //   - target     the sought value, a (name:, type:, value:) table (value is
 //                the exact answer, used for the rounding note)
 //   - note       optional free text that replaces the default "Déterminer…"
@@ -34,9 +35,15 @@ macro typeSuffix(type, unit)
 	end
 end
 
-// The formula content of one hypothesis: name = value suffix
-macro hypContent(h, unit)
-	$h.name=$(String(h.value))$(typeSuffix(h.type, unit))
+// One hypothesis rendered as a math node: an angle as \widehat{name} =
+// value° (tex processor, like the solution lines), a length as
+// name = value unit (asciimath).
+macro hypNode(h, unit)
+	if h.type == "angle"
+		$pages.formula(\\widehat{$h.name}=$(String(h.value))°, processor: tex)
+	else
+		$m($h.name=$(String(h.value))$(typeSuffix(h.type, unit)))
+	end
 end
 
 // Join the (already shuffled) hypotheses, separated by " et " (a comma
@@ -44,12 +51,12 @@ end
 macro joinHyps(hys, unit)
 	let n = $ len(hys)
 	if n == 1
-		$(m(hypContent(hys[1], unit)))
+		$(hypNode(hys[1], unit))
 	elseif n == 2
-		$(m(hypContent(hys[1], unit)))\set\s$(m(hypContent(hys[2], unit)))
+		$(hypNode(hys[1], unit))\set\s$(hypNode(hys[2], unit))
 	else
 		for i in seq(n)
-			$(m(hypContent(hys[i], unit)))
+			$(hypNode(hys[i], unit))
 			if i < n
 				if i == n-1
 					\set\s
@@ -67,6 +74,16 @@ macro targetPhrase(type)
 		la mesure de l'angle
 	else
 		la longueur
+	end
+end
+
+// The sought value name rendered: an angle gets its \widehat (tex
+// processor, like the solution lines), a length stays plain.
+macro targetNode(name, type)
+	if type == "angle"
+		$pages.formula(\\widehat{$name}, processor: tex)
+	else
+		$m($name)
 	end
 end
 
@@ -215,7 +232,7 @@ demonstration: do
 		if question.note?
 			$question.note
 		else
-			Déterminer $(targetPhrase(question.target.type)) $(m(question.target.name))
+			Déterminer $(targetPhrase(question.target.type)) $(targetNode(question.target.name, question.target.type))
 			if question.target.type == "angle"
 				.
 			else

@@ -15,7 +15,7 @@ let shuffleList from $import(../utils)
 
 let s from $import(../../../core/utils/expression)
 
-let midpointData, splitLength from $import(./utils)
+let midpointData, splitLength, approxZero from $import(./utils)
 let pages = $import(pages) // Should be in render
 let m = macro(x) $pages.formula($x, processor: ascii)
 
@@ -36,6 +36,9 @@ PythagoreaChaslesFirst: macro(sourceGenerator)
 			- $Range(1, 100)
 		end
 		get: macro(source, removedLengthPos, pos, letterSeed, shuffleSeed)
+			if approxZero(source.target.value, source.approx?)
+				return $empty
+			end
 			let I = $ newLetter(letterSeed, ...source.letters)
 
 			// the source premise ends with the separator comma of its
@@ -161,6 +164,9 @@ PythagoreaChaslesLast: macro(sourceGenerator)
 			if not split
 				return $empty
 			end
+			if approxZero(split.rest, source.approx?)
+				return $empty
+			end
 
 			let hys0 = do
 				...source.hypotheses
@@ -215,6 +221,9 @@ PythagoreaChaslesMidFirst: macro(sourceGenerator)
 			- $Range(1, 100)
 		end
 		get: macro(source, shuffleSeed)
+			if approxZero(source.target.value, source.approx?)
+				return $empty
+			end
 			let L0, L1, L2, L3, L4 = $source.letters
 			let md = $ midpointData(source.hiddenIn, L0, L1, L2, L3, L4)
 
@@ -281,7 +290,7 @@ PythagoreaChaslesMidFirst: macro(sourceGenerator)
 			end
 			run $ Table.append(sent2, pyth)
 
-			@Question(demonstration)
+			return @Question(demonstration)
 				unit: $source.unit
 				approx: $source.approx
 				premise: $source.premise
@@ -339,6 +348,9 @@ PythagoreaChaslesMidLast: macro(sourceGenerator)
 			if not tname
 				raise The target is not a half segment of the figure.
 			end
+			if approxZero(tvalue, source.approx?)
+				return $empty
+			end
 
 			let e1 = do
 				l: $tname
@@ -349,7 +361,7 @@ PythagoreaChaslesMidLast: macro(sourceGenerator)
 				r: $(s(2)*s(t.value))
 			end
 
-			@Question(demonstration)
+			return @Question(demonstration)
 				unit: $source.unit
 				approx: $source.approx
 				premise: $source.premise

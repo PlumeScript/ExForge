@@ -15,7 +15,7 @@ let Range from $import(../../../core/parameters/range)
 
 let letters, newLetter from $import(../../geo/utils)
 
-let rationnalPythagoreTriplets, irrationnal1PythagoreTriplets, irrationnal2PythagoreTriplets, solveDirectPythagorea1, solveDirectPythagorea2, makeHiddenTriangle, solveIsoscelesDirectPythagorea1, solveIsoscelesDirectPythagorea2, makeHiddenIsoscelesTriangle, irrationnalPythagoreIsoscelesTriplets, irrationnal2PythagoreIsoscelesTriplets from $import(./utils)
+let rationnalPythagoreTriplets, irrationnal1PythagoreTriplets, irrationnal2PythagoreTriplets, solveDirectPythagorea1, solveDirectPythagorea2, makeHiddenTriangle, solveIsoscelesDirectPythagorea1, solveIsoscelesDirectPythagorea2, makeHiddenIsoscelesTriangle, irrationnalPythagoreIsoscelesTriplets, irrationnal2PythagoreIsoscelesTriplets, approxZero from $import(./utils)
 let shuffleList from $import(../utils)
 let s from $import(../../../core/utils/expression)
 let FactNumberCls from $import(../../../core/utils/factNumber)
@@ -57,6 +57,9 @@ PythagoreaDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational,
 		end
 		get: macro(pt, letters, unit, hiddenIn, shuffleSeed)
 			let AB, AC, BC = $pt
+			if approxZero(BC, approx)
+				return $empty
+			end
 			let L0, L1, L2, L3, L4 = $letters
 			let tri = $ makeHiddenTriangle(hiddenIn, L0, L1, L2, L3, L4, trap: trap)
 			let hys0 = do
@@ -72,7 +75,7 @@ PythagoreaDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational,
 				end
 			end
 			let hys = $ shuffleList(hys0, shuffleSeed)
-			@Question(demonstration)
+			return @Question(demonstration)
 				trapNoRight: $trap
 				unit: $unit
 				approx: $approx
@@ -143,6 +146,9 @@ PythagoreaDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational,
 		end
 		get: macro(pt, letters, unit, hiddenIn, shuffleSeed)
 			let AB, AC, BC = $pt
+			if approxZero(AC, approx)
+				return $empty
+			end
 			let L0, L1, L2, L3, L4 = $letters
 			let tri = $ makeHiddenTriangle(hiddenIn, L0, L1, L2, L3, L4, trap: trap)
 			let hys0 = do
@@ -158,7 +164,7 @@ PythagoreaDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational,
 				end
 			end
 			let hys = $ shuffleList(hys0, shuffleSeed)
-			@Question(demonstration)
+			return @Question(demonstration)
 				trapNoRight: $trap
 				unit: $unit
 				approx: $approx
@@ -222,6 +228,9 @@ PythagoreaIsoscelesDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium)
 			let L0, L1, L2, L3, L4 = $letters
 			let tri = $ makeHiddenIsoscelesTriangle(hiddenIn, L0, L1, L2, L3, L4)
 			let AB, AC, BC = $pt
+			if approxZero(BC, approx)
+				return $empty
+			end
 			let BC2 = $ (BC^2).value()
 			let hys0 = do
 				- do
@@ -231,7 +240,7 @@ PythagoreaIsoscelesDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium)
 				end
 			end
 			let hys = $ shuffleList(hys0, shuffleSeed)
-			@Question(demonstration)
+			return @Question(demonstration)
 				unit: $unit
 				approx: $approx
 				premise: $tri.intro,
@@ -286,6 +295,9 @@ PythagoreaIsoscelesDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium)
 			let L0, L1, L2, L3, L4 = $letters
 			let tri = $ makeHiddenIsoscelesTriangle(hiddenIn, L0, L1, L2, L3, L4)
 			let AB, AC, BC = $pt
+			if approxZero(AB, approx)
+				return $empty
+			end
 			let AB2 = $ (AC^2).value()
 			let hys0 = do
 				- do
@@ -295,7 +307,7 @@ PythagoreaIsoscelesDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium)
 				end
 			end
 			let hys = $ shuffleList(hys0, shuffleSeed)
-			@Question(demonstration)
+			return @Question(demonstration)
 				unit: $unit
 				approx: $approx
 				premise: $tri.intro,
@@ -352,6 +364,9 @@ PythagoreaCirc1: macro(approx:, unit:\s, ?easy, ?medium)
 			let tri = $ makeHiddenTriangle("centreCirc", L0, L1, L2, L3, L4)
 			let c = $(2*r)
 			let BC = $(s(c^2-b^2).root())
+			if approxZero(BC, approx)
+				return $empty
+			end
 			let hys0 = do
 				- do
 					name: $tri.right$L3
@@ -365,7 +380,7 @@ PythagoreaCirc1: macro(approx:, unit:\s, ?easy, ?medium)
 				end
 			end
 			let hys = $ shuffleList(hys0, shuffleSeed)
-			@Question(demonstration)
+			return @Question(demonstration)
 				unit: $unit
 				approx: $approx
 				premise: $tri.intro
@@ -428,6 +443,9 @@ PythagoreaCirc2: macro(approx:, unit:\s, ?easy, ?medium)
 			let L0, L1, L2, L3, L4 = $letters
 			let tri = $ makeHiddenTriangle("centreCirc", L0, L1, L2, L3, L4)
 			let AM = $(BC/2)
+			if approxZero(AM, approx)
+				return $empty
+			end
 			let hys0 = do
 				- do
 					name: $tri.right$tri.leg1
@@ -441,7 +459,7 @@ PythagoreaCirc2: macro(approx:, unit:\s, ?easy, ?medium)
 				end
 			end
 			let hys = $ shuffleList(hys0, shuffleSeed)
-			@Question(demonstration)
+			return @Question(demonstration)
 				unit: $unit
 				approx: $approx
 				premise: $tri.intro

@@ -43,15 +43,15 @@ ref solveSumAnglesSought: macro(hatA, hatB, hatC, pos, vA, vB, vC)
 	type: eqn
 	- do
 		l: $hatA + $hatB + $hatC
-		r: 180
+		r: 180°
 	end
 	- do
 		l: $l2
-		r: 180
+		r: 180°
 	end
 	- do
 		l: $(v1+v2) + $sHat
-		r: 180
+		r: 180°
 	end
 	- do
 		l: $(v1+v2) + $sHat - $(v1+v2)
@@ -181,19 +181,19 @@ solveSumAngles: macro(A, B, C, BAC, ABC, ACB)
 	type: eqn
 	- do
 		l: \\widehat{$B$A$C} + \\widehat{$A$B$C} + \\widehat{$A$C$B}
-		r: 180
+		r: 180°
 	end
 	- do
 		l: $BAC + \\widehat{$A$B$C} + $ACB
-		r: 180
+		r: 180°
 	end
 	- do
 		l: $(BAC+ACB) + \\widehat{$A$B$C}
-		r: 180
+		r: 180°
 	end
 	- do
 		l: $(BAC+ACB) + \\widehat{$A$B$C} - $(BAC+ACB)
-		r: 180 - $(BAC+ACB)
+		r: 180° - $(BAC+ACB)
 	end
 	- do
 		l: \\widehat{$A$B$C}
@@ -205,19 +205,19 @@ solveSumAnglesIsoscelesSummit: macro(A, B, C, BAC, ABC)
 	type: eqn
 	- do
 		l: \\widehat{$B$A$C} + \\widehat{$A$B$C} + \\widehat{$A$C$B}
-		r: 180
+		r: 180°
 	end
 	- do
 		l: \\widehat{$B$A$C} + $ABC + $ABC
-		r: 180
+		r: 180°
 	end
 	- do
 		l: \\widehat{$B$A$C} + $(2*ABC)
-		r: 180
+		r: 180°
 	end
 	- do
 		l: \\widehat{$B$A$C} + $(2*ABC) - $(2*ABC)
-		r: 180 - $(2*ABC)
+		r: 180° - $(2*ABC)
 	end
 	- do
 		l: \\widehat{$B$A$C}
@@ -238,15 +238,15 @@ solveSumAnglesIsoscelesBase: macro(A, B, C, BAC, ABC, which)
 	end
 	- do
 		l: \\widehat{$B$A$C} + $missing + $third
-		r: 180
+		r: 180°
 	end
 	- do
 		l: $BAC + $missing + $missing
-		r: 180
+		r: 180°
 	end
 	- do
 		l: $BAC + 2$missing
-		r: 180
+		r: 180°
 	end
 	- do
 		l: 2$missing
@@ -266,15 +266,15 @@ solveSumAnglesEquilateral: macro(given, missing, third)
 	type: eqn
 	- do
 		l: $given + $missing + $third
-		r: 180
+		r: 180°
 	end
 	- do
 		l: 3$missing
-		r: 180
+		r: 180°
 	end
 	- do
 		l: \\frac {3$missing} {3}
-		r: \\frac {180} {3}
+		r: \\frac {180°} {3}
 	end
 	- do
 		l: $missing

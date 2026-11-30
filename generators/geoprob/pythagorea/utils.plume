@@ -309,6 +309,19 @@ ref splitLength: macro(value, pos)
 	return $res
 end
 
+// A length that truncates to 0 at the requested precision is a meaningless
+// answer (« EC = 0,5 ≈ 0 dm »): reject the draw (the factory redraws).
+// `approx` empty = no approximation, never rejected; `approx` 0 = the unit
+// (target < 1), 1 = the tenth (target < 0,1), … . The truncation mirrors the
+// renderer's makeApprox/approxInstruction: (value*10^approx).floor()/10^approx.
+ref approxZero: macro(value, approx)
+	if not approx
+		return $false
+	end
+	let sx = $ s(value).value()
+	return $ ((sx*10^approx).floor()) == 0
+end
+
 // A right isosceles triangle: the two legs are equal (right angle at `right`)
 makeHiddenIsoscelesTriangle: macro(hiddenIn, L0, L1, L2, L3, L4)
 	if hiddenIn == "square"

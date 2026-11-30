@@ -125,7 +125,7 @@ end
 
 /*
 Generate a sum of the angles proof on an isosceles triangle\: the summit angle is given and one of the two equal base angles is asked; the isosceles triangle can be hidden in $code(hiddenIn).$newline
-$code(\0?rightGiven) to generate a right isosceles triangle (the given summit angle is 90°, base angles 45°) — forced by $code(hiddenIn\: square) and $code(hiddenIn\: squareDiag).$newline
+$code(\0?rightGiven) to generate a right isosceles triangle (the summit angle is 90°, base angles 45°)\: on a bare triangle the 90° is stated as a hypothesis (the square / squareDiag shapes state it themselves) — forced by $code(hiddenIn\: square) and $code(hiddenIn\: squareDiag).$newline
 $code(\0?alt) to add « $code(ABC est un triangle.) » and « $code(D'après la propriété de la somme des angles\,) » before the computation.
 */
 ref SumAnglesTriangleIsoscelesBase: macro(Number precision: 1, hiddenIn:, ?rightGiven, ?alt)
@@ -160,7 +160,18 @@ ref SumAnglesTriangleIsoscelesBase: macro(Number precision: 1, hiddenIn:, ?right
 			let a1 = $ 180-2*b
 
 			let hys0 = do
-				if not givenRight
+				if givenRight
+					// the right angle of the summit is stated as a
+					// hypothesis (the square / squareDiag shapes state it
+					// themselves, so only the rightGiven flag adds it)
+					if rightGiven
+						- do
+							name: $tri.base1$tri.apex$tri.base2
+							value: 90
+							type: angle
+						end
+					end
+				else
 					- do
 						name: $tri.base1$tri.apex$tri.base2
 						value: $a1

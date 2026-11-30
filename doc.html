@@ -1608,21 +1608,3 @@ Licensed under the MIT License — see LICENSE for details.
   }
 })();
 </script></html>
-╭────────────────────────────────────────────────────────────────────────────────╮
-│  2 WARNINGS                                                                    │
-│   Add `use #warning(mode: ignore[, issues: xxx yyy])` to ignore warnings.      │
-├────────────────────────────────────────────────────────────────────────────────┤
-│ → WARNING 1  (2 occurrences, issue 547)                                        │
-│    ! Unnecessary `$` prefix inside eval mode `$(...)`.                         │
-│    (i) Everything inside is already evaluated. Extra `$` is allowed for        │
-│        convenience, though not required.                                       │
-│                                                                                │
-│    ↳...ees/7c6784a1-1979-4729-af3d-9e978a8aba97/render/pages/demonstration.plume│
-│      213 │- $ pages.formula("[...]", processor: $( "tex" ), ?display, ?inlin...│
-│          │                                      ^^^^^^^                        │
-│                                                                                │
-│    ↳ (same file)                                                               │
-│      217 │...shortEqnCell(r.eqns, r.line, question), processor: $( "tex" ),... │
-│          │                                                      ^^^^^^^        │
-│                                                                                │
-╰────────────────────────────────────────────────────────────────────────────────╯

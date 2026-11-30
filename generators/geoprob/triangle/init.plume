@@ -1,0 +1,164 @@
+/*
+This file is part of CQFD - A Plume🪶 exercice generator
+
+Copyright © Erwan Barbedor
+Licensed under the MIT License — see LICENSE for details.
+*/
+
+let Question from $import(../../../core/cls/question)
+let QuestionFactory from $import(../../../core/cls/questionFactory)
+
+let letters from $import(../../geo/utils)
+let Range from $import(../../../core/parameters/range)
+let Choice from $import(../../../core/parameters/set)
+
+let splitLength, shuffleList from $import(../utils)
+
+let pages = $import(pages) // Should be in render
+let m = macro(x) $pages.formula($x, processor: ascii)
+
+/*
+Generate a Chasles relation proof in a plain triangle\: a side is split into two parts at a point $code(I) of its segment (both parts given), and the whole side is asked — the student rebuilds it by adding the two parts, no theorem involved.$newline
+The plain triangle version of the $code(PythagoreaChaslesFirst/Last) wrappers.
+*/
+TriangleChaslesFirst: macro(approx:, unit:\s, ?easy, ?medium)
+	@QuestionFactory
+		parameters: do
+			if easy
+				- $Range(2, 8)
+			elseif medium
+				- $Range(4, 12)
+			else
+				- $Range(6, 20)
+			end
+			- $Range(20, 80)
+		end
+		hyperParameters: do
+			- $letters(4)
+			- if type(unit) == "table"
+				$Choice(...unit)
+			else
+				$Choice($unit)
+			end
+			- $Range(1, 100)
+		end
+		get: macro(whole, pos, letters, unit, shuffleSeed)
+			let split = $ splitLength(whole, pos)
+			if not split
+				return $empty
+			end
+			let A, B, C, I = $letters
+			let hys0 = do
+				- do
+					name: $A$I
+					value: $(split.part)
+					type: length
+				end
+				- do
+					name: $I$B
+					value: $(split.rest)
+					type: length
+				end
+			end
+			let hys = $ shuffleList(hys0, shuffleSeed)
+			return @Question(demonstration)
+				unit: $unit
+				approx: $approx
+				premise: Soit $m($A$B$C) un triangle, $m($I in [$A$B])
+				hypotheses: $hys
+				target: do
+					name: $A$B
+					type: length
+					value: $(split.whole)
+				end
+				letters: $letters
+				steps: do
+					- do
+						type: eqn
+						- do
+							l: $A$B
+							r: $A$I+$I$B
+						end
+						- do
+							l: $A$B
+							r: $(split.whole)
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+/*
+Generate a Chasles relation proof in a plain triangle\: the whole side is given and split at a point $code(I)\: the sought length is the remaining part — the student takes the difference between the whole and the given part, no theorem involved.$newline
+The plain triangle version of the $code(PythagoreaChaslesFirst/Last) wrappers.
+*/
+TriangleChaslesLast: macro(approx:, unit:\s, ?easy, ?medium)
+	@QuestionFactory
+		parameters: do
+			if easy
+				- $Range(2, 8)
+			elseif medium
+				- $Range(4, 12)
+			else
+				- $Range(6, 20)
+			end
+			- $Range(20, 80)
+		end
+		hyperParameters: do
+			- $letters(4)
+			- if type(unit) == "table"
+				$Choice(...unit)
+			else
+				$Choice($unit)
+			end
+			- $Range(1, 100)
+		end
+		get: macro(whole, pos, letters, unit, shuffleSeed)
+			let split = $ splitLength(whole, pos)
+			if not split
+				return $empty
+			end
+			let A, B, C, I = $letters
+			let hys0 = do
+				- do
+					name: $A$B
+					value: $(split.whole)
+					type: length
+				end
+				- do
+					name: $A$I
+					value: $(split.part)
+					type: length
+				end
+			end
+			let hys = $ shuffleList(hys0, shuffleSeed)
+			return @Question(demonstration)
+				unit: $unit
+				approx: $approx
+				premise: Soit $m($A$B$C) un triangle, $m($I in [$A$B])
+				hypotheses: $hys
+				target: do
+					name: $I$B
+					type: length
+					value: $(split.rest)
+				end
+				letters: $letters
+				steps: do
+					- do
+						type: eqn
+						- do
+							l: $I$B
+							r: $A$B-$A$I
+						end
+						- do
+							l: $I$B
+							r: $(split.rest)
+						end
+					end
+				end
+			end
+		end
+	end
+end

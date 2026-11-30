@@ -284,31 +284,6 @@ ref midpointData: macro(midIn, L0, L1, L2, L3, L4)
 	end
 end
 
-/*
-Split a whole length at a percentage position, in exact integers.
-The whole must be a plain integer >= 2: an irrational or fractional whole
-would force one part to be an ugly exact expression (sqrt(2)-1), and a
-floor could collapse a part to 0. Returns (part:, rest:, whole:) or empty
-when the whole cannot be split cleanly (the factory redraws then).
-`part` is the rounded share of `pos` percent, clamped to [1, whole-1] so
-neither part is ever null.
-*/
-ref splitLength: macro(value, pos)
-	let whole = $ s(value)
-	if whole.reduce().kind != "number" or whole.value() < 2 or whole.value() % 1 != 0
-		return $empty
-	end
-	let part = $ ((whole.value() * pos)/100).round()
-	if part < 1
-		set part = $1
-	end
-	if part > whole.value() - 1
-		set part = $ whole.value() - 1
-	end
-	let res = (part: $(part), rest: $(whole.value() - part), whole: $(whole.value()))
-	return $res
-end
-
 // A length that truncates to 0 at the requested precision is a meaningless
 // answer (« EC = 0,5 ≈ 0 dm »): reject the draw (the factory redraws).
 // `approx` empty = no approximation, never rejected; `approx` 0 = the unit

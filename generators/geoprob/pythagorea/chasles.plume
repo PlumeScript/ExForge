@@ -15,7 +15,8 @@ let shuffleList from $import(../utils)
 
 let s from $import(../../../core/utils/expression)
 
-let midpointData, splitLength, approxZero from $import(./utils)
+let midpointData, approxZero from $import(./utils)
+let splitLength from $import(../utils)
 let pages = $import(pages) // Should be in render
 let m = macro(x) $pages.formula($x, processor: ascii)
 
@@ -210,7 +211,7 @@ end
 
 /*
 Chasles midpoint variant, first step\: one of the given lengths is a half segment whose midpoint is a key point of the figure (the foot of the altitude of an isosceles triangle, the intersection of the diagonals of a rhombus or a square); the whole segment is given instead, so the student must halve it before using Pythagoras.$newline
-$posParam(Generator, sourceGenerator, 1) the source question generator, whose figure must carry the midpoint (a $code(PythagoreaDirect1/2) with $code(hiddenIn\: heightIso) or $code(rhombus), a $code(PythagoreaIsoscelesDirect1/2) with $code(hiddenIn\: squareDiag), ...); the figure is read from the source question, so a source drawing several midpoint figures ($code(hiddenIn\: [heightIso, rhombus])) works too. The source must give one of the halved segments as a hypothesis; a source whose figure carries no midpoint (plain triangle, non isosceles height, rectangle) raises on its first draw.
+$posParam(Generator, sourceGenerator, 1) the source question generator, whose figure must carry the midpoint (a $code(PythagoreaDirect1/2) with $code(hiddenIn\: heightIso) or $code(rhombus), a $code(PythagoreaIsoscelesDirect1/2) with $code(hiddenIn\: squareDiag), ...); the figure is read from the source question, so a source drawing several midpoint figures ($code(hiddenIn\: [heightIso\, rhombus])) works too. The source must give one of the halved segments as a hypothesis; a source whose figure carries no midpoint (plain triangle, non isosceles height, rectangle) raises on its first draw.
 */
 PythagoreaChaslesMidFirst: macro(sourceGenerator)
 	@QuestionFactory
@@ -324,7 +325,7 @@ end
 
 /*
 Chasles midpoint variant, last step\: the sought length is a half segment whose midpoint is a key point of the figure (the foot of the altitude of an isosceles triangle, the intersection of the diagonals of a rhombus or a square); the whole segment is asked instead, so the student must double the half found after using Pythagoras.$newline
-$posParam(Generator, sourceGenerator, 1) the source question generator, whose figure must carry the midpoint and whose target is one of the halved segments (a $code(PythagoreaDirect2) with $code(hiddenIn\: heightIso) or $code(rhombus), a $code(PythagoreaIsoscelesDirect2) with $code(hiddenIn\: squareDiag), ...); the figure is read from the source question, so a source drawing several midpoint figures ($code(hiddenIn\: [heightIso, rhombus])) works too. A source whose figure carries no midpoint (plain triangle, non isosceles height, rectangle) raises on its first draw.
+$posParam(Generator, sourceGenerator, 1) the source question generator, whose figure must carry the midpoint and whose target is one of the halved segments (a $code(PythagoreaDirect2) with $code(hiddenIn\: heightIso) or $code(rhombus), a $code(PythagoreaIsoscelesDirect2) with $code(hiddenIn\: squareDiag), ...); the figure is read from the source question, so a source drawing several midpoint figures ($code(hiddenIn\: [heightIso\, rhombus])) works too. A source whose figure carries no midpoint (plain triangle, non isosceles height, rectangle) raises on its first draw.
 */
 PythagoreaChaslesMidLast: macro(sourceGenerator)
 	@QuestionFactory

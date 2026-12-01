@@ -85,7 +85,7 @@ eval: do
 		end
 	end
 	solutionShort: macro(question)
-		@pages.formula
+		@pages.formula(?display)
 			$ renderLatexAST(question.solution)
 		end
 	end

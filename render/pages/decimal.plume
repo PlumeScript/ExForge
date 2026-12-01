@@ -128,28 +128,28 @@ end
 
 decimalDecomposition: do
 	instruction: macro(question)
-		$pages.formula($question.instruction)
+		$pages.formula($question.instruction, ?display)
 	end
 
 	solutionShort: macro(question)
-		$pages.formula($makeSolution($question))
+		$pages.formula($makeSolution($question), ?display)
 	end
 
 	solution: macro(question)
-		$pages.formula($question.instruction = $makeSolution($question))
+		$pages.formula($question.instruction = $makeSolution($question), ?display)
 	end
 end
 
 inverseDecomposition: do
 	instruction: macro(question)
-		$pages.formula($makeSolution($question))
+		$pages.formula($makeSolution($question), ?display)
 	end
 
 	solutionShort: macro(question)
-		$pages.formula($question.instruction)
+		$pages.formula($question.instruction, ?display)
 	end
 
 	solution: macro(question)
-		$pages.formula($makeSolution($question) = $question.instruction)
+		$pages.formula($makeSolution($question) = $question.instruction, ?display)
 	end
 end

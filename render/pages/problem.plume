@@ -19,7 +19,7 @@ problem: do
 		else
 			=
 		end
-		@ardoise.formula
+		@ardoise.formula(?display)
 			if not question.solutionHideCalcul?
 				$ renderLatexAST(question.step)
 				$eq
@@ -38,7 +38,7 @@ problemInv: do
 		else
 			=
 		end
-		@pages.formula
+		@pages.formula(?display)
 			if not question.src.solutionHideCalcul?
 				$renderLatexAST($question.src.step)
 				$eq

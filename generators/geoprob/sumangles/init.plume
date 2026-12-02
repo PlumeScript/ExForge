@@ -80,10 +80,6 @@ ref SumAnglesTriangleIsoscelesSummit: macro(Number precision: 1, hiddenIn:, ?rig
 								- D'après la propriété de la somme des angles,
 							end
 						end
-						- do
-							type: sentence
-							- $m($tri.base1$tri.apex$tri.base2) est un triangle rectangle isocèle en $m($tri.apex).
-						end
 						- $ solveSumAnglesIsoscelesBase(tri.apex, tri.base1, tri.base2, a1, b, 1)
 					end
 				end
@@ -201,12 +197,6 @@ ref SumAnglesTriangleIsoscelesBase: macro(Number precision: 1, hiddenIn:, ?right
 							type: sentence
 							- $m($tri.base1$tri.apex$tri.base2) est un triangle.
 							- D'après la propriété de la somme des angles,
-						end
-					end
-					if givenRight
-						- do
-							type: sentence
-							- $m($tri.base1$tri.apex$tri.base2) est un triangle rectangle isocèle en $m($tri.apex).
 						end
 					end
 					- $ solveSumAnglesIsoscelesBase(tri.apex, tri.base1, tri.base2, a1, b, which)

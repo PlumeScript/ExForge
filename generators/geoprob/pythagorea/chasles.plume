@@ -127,6 +127,10 @@ PythagoreaChaslesFirst: macro(sourceGenerator)
 						type: sentence
 						...sent
 					end
+					- do
+						type: sentence
+						-  $m($I in [$A$B]), donc
+					end
 					- $source.steps[2]
 				end
 			end
@@ -192,6 +196,10 @@ PythagoreaChaslesLast: macro(sourceGenerator)
 				letters: (...source.letters, $I)
 				steps: do
 					...source.steps
+					- do
+						type: sentence
+						-  $m($I in [$A$B]), donc
+					end
 					- do
 						type: eqn
 						- do

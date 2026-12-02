@@ -74,6 +74,10 @@ TriangleChaslesFirst: macro(approx:, unit:\s, ?easy, ?medium)
 				letters: $letters
 				steps: do
 					- do
+						type: sentence
+						-  $m($I in [$A$B]), donc
+					end
+					- do
 						type: eqn
 						- do
 							l: $A$B
@@ -146,6 +150,10 @@ TriangleChaslesLast: macro(approx:, unit:\s, ?easy, ?medium)
 				end
 				letters: $letters
 				steps: do
+					- do
+						type: sentence
+						-  $m($I in [$A$B]), donc
+					end
 					- do
 						type: eqn
 						- do

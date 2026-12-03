@@ -14,13 +14,26 @@ let DecimalRepresentation, getCompute from $import(./utils)
 
 /*
 Generate a power of a $ParamSet(Decimal), capped by $Param(Number, compute, empty).$newline
-Exponent may be between $Param(Number, minExponent, 0) and $Param(Number, maxExponent, 10)
-Support $code(\0?negativeExponent). (deprecated options: minExposant, maxExposant, \0?negativeExposant)$newline
+Exponent may be between $Param(Number, minExponent, 0) and $Param(Number, maxExponent, 10).$newline
+Support $code(\0?negativeExponent). (deprecated options: minExposant, maxExposant, \0?negativeExposant — the current names win when both are set)$newline
 */
-ref powN2: macro(Number minIndex:0, Number maxIndex:0, Number minFigures: 1, Number maxFigures: 1, figures:, Number minCompute: 0,Number  maxCompute: 10, compute:, Number minExposant: 0, Number maxExposant:10, Number minExponent: 0, Number maxExponent: 10, ?negativeExposant, ?negativeExponent)
+ref powN2: macro(Number minIndex:0, Number maxIndex:0, Number minFigures: 1, Number maxFigures: 1, figures:, Number minCompute: 0,Number  maxCompute: 10, compute:, minExposant: $empty, maxExposant: $empty, minExponent: $empty, maxExponent: $empty, ?negativeExposant, ?negativeExponent)
 	// deprecated options: minExposant/maxExposant/?negativeExposant. Use minExponent/maxExponent/?negativeExponent
-	set minExponent = $ minExponent or minExposant
-	set maxExponent = $ maxExponent or maxExposant
+	// $empty defaults (no Number validator: it rejects empty): 0 is a legitimate
+	// exponent and 0 is truthy in plume, so a boolean `or` cannot distinguish
+	// "not passed" from an explicit 0
+	if minExposant != empty and minExponent == empty
+		set minExponent = $minExposant
+	end
+	if maxExposant != empty and maxExponent == empty
+		set maxExponent = $maxExposant
+	end
+	if minExponent == empty
+		set minExponent = 0
+	end
+	if maxExponent == empty
+		set maxExponent = 10
+	end
 	set negativeExponent = $ negativeExponent or negativeExposant
 	if figures
 		set minFigures = $figures
@@ -179,7 +192,9 @@ powDivN2: macro(minDelta:1, maxDelta: 10, ?frac, ?negativeExposant, ?negativeExp
 
 
 			let x = $calc.instruction.children[1]
-			let y = $calc.instruction.children[2]
+			// numeric exponent: with ?negativeExponent, children[2] is the
+			// Node(-, y) table, computeTreeValue turns it into -y (like powPowN2)
+			let y = $ computeTreeValue(calc.instruction.children[2])
 
 			@Question(calcul)
 				instruction: @Node($opp)
@@ -190,7 +205,7 @@ powDivN2: macro(minDelta:1, maxDelta: 10, ?frac, ?negativeExposant, ?negativeExp
 						end
 						- @Node(^)
 							- $x
-							- $(y.children[1]+delta)
+							- $(-y + delta)
 						end
 					else
 						- @Node(^)

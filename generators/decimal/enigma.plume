@@ -221,6 +221,7 @@ enigmaCalc2: macro(Number minIndex:-3, Number maxIndex:3, Number minSolutions: 1
 			return @Question(decimalEnigmaCalc2)
 				instruction: $Table(calc: $calc, target: $target, top: $top, bottom: $bottom)
 				solution: $solutionsTable
+				id: $start-$length-$solutions-$calc-$target
 			end
 		end
 	end

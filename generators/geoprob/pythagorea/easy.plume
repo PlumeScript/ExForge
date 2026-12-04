@@ -41,6 +41,7 @@ PythagoreaDirectFormula: macro(sourceGenerator)
 						end
 					end
 				end
+				id: $source.id
 			end
 		end
 	end
@@ -62,6 +63,7 @@ PythagoreaDirect1Solving: macro(sourceGenerator)
 						- $source.steps[2][i]
 					end
 				end
+				id: $source.id
 			end
 		end
 	end

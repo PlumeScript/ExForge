@@ -72,6 +72,7 @@ SumAnglesTriangleRectangleEnigm: macro(sourceGenerator)
 						- $conclusion
 					end
 				end
+				id: $source.id
 			end
 		end
 	end
@@ -145,6 +146,7 @@ SumAnglesTriangleIsoscelesEnigm: macro(sourceGenerator)
 						- $conclusion
 					end
 				end
+				id: $source.id
 			end
 		end
 	end
@@ -193,6 +195,7 @@ SumAnglesParallelogramRectangleEnigm: macro(sourceGenerator)
 						- $conclusion
 					end
 				end
+				id: $source.id
 			end
 		end
 	end
@@ -247,6 +250,7 @@ SumAnglesParallelogramLosangeEnigm: macro(sourceGenerator)
 						- $conclusion
 					end
 				end
+				id: $source.id
 			end
 		end
 	end
@@ -307,6 +311,7 @@ SumAnglesParallelogramSquareEnigm: macro(sourceGenerator)
 						- $conclusion
 					end
 				end
+				id: $source.id
 			end
 		end
 	end

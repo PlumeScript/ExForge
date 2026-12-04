@@ -68,6 +68,7 @@ drawLine: macro(?byname, ?bydef)
 					- $ figure2D.Dot(B+(B-A)/2) // extend canva
 					- $ figure2D.Dot(A+(A-B)/2) // extend canva
 				end
+				id: $variant-$a-$b-$c-$d-$(repr(letters))
 			end
 		end
 	end
@@ -158,6 +159,7 @@ drawSegment: macro(?length, ?segment, ?middle, ?dotin, ?bydef)
 						- $ figure2D.Dot((A+B)/2, label: l.."cm", angle: (B-A).normal().angle(), direction: (B-A).angle())
 					end
 				end
+				id: $dot-$a-$b-$c-$d-$l-$r-$(repr(letters))
 			end
 		end
 	end
@@ -192,6 +194,7 @@ drawHalfLine: macro
 					- $ figure2D.Dot(B, label: _B, angle: (B-A).normal().angle(), ?cross)
 					- $ figure2D.Dot(B+(B-A)/2) // extend canva
 				end
+				id: $a-$b-$c-$d-$(repr(letters))
 			end
 		end
 	end
@@ -261,6 +264,7 @@ drawIntersection: macro(?parallel, ?one, ?infinite)
 				else
 					- $ figure2D.Line(A, B)
 				end
+				id: $t-$a-$b-$c-$d-$s1-$s2-$s3-$angle-$(repr(letters))
 			end
 		end
 	end
@@ -340,6 +344,7 @@ draw3DotLine: macro(?line, ?halfLine, ?segment, ?notin)
 					- $ figure2D.Dot(B, label: _B, angle: a+Math.pi/2, ?cross)
 					- $ figure2D.Dot(C, label: _C, angle: a+Math.pi/2, ?cross)
 				end
+				id: $line-$inside-$r-$a-$(repr(letters))
 			end
 		end
 	end
@@ -390,6 +395,7 @@ drawParallelLines: macro(?indirect, ?noDots)
 						- $ Dot(D, label: _D, angle: -Math.pi/4+(B-A).normal().angle(), ?cross)
 					end
 				end
+				id: $(repr(letters))-$rotation-$position1-$position2-$position3
 			end
 		end
 	end
@@ -440,6 +446,7 @@ drawPerpendicularLines: macro(?indirect, ?noDots)
 						- $ Dot(D, label: _D, angle: -Math.pi/4+(B-A).normal().angle(), ?cross)
 					end
 				end
+				id: $(repr(letters))-$rotation-$position1-$position2-$position3
 			end
 		end
 	end

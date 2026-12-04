@@ -82,6 +82,7 @@ ref SumAnglesTriangleIsoscelesSummit: macro(Number precision: 1, hiddenIn:, ?rig
 						end
 						- $ solveSumAnglesIsoscelesBase(tri.apex, tri.base1, tri.base2, a1, b, 1)
 					end
+					id: $b-$l-$(repr(letters))-$hiddenIn-$shuffleSeed
 				end
 			else
 				let hys0 = do
@@ -113,6 +114,7 @@ ref SumAnglesTriangleIsoscelesSummit: macro(Number precision: 1, hiddenIn:, ?rig
 						end
 						- $ solveSumAnglesIsoscelesSummit(tri.apex, tri.base1, tri.base2, a1, b)
 					end
+					id: $b-$l-$(repr(letters))-$hiddenIn-$shuffleSeed
 				end
 			end
 		end
@@ -201,6 +203,7 @@ ref SumAnglesTriangleIsoscelesBase: macro(Number precision: 1, hiddenIn:, ?right
 					end
 					- $ solveSumAnglesIsoscelesBase(tri.apex, tri.base1, tri.base2, a1, b, which)
 				end
+				id: $b-$l-$which-$(repr(letters))-$hiddenIn-$shuffleSeed
 			end
 		end
 	end
@@ -583,6 +586,7 @@ SumAnglesTriangle: macro(Number precision: 1, hiddenIn:, ?rightSought, ?rightGiv
 						end
 						...steps
 					end
+					id: $a1-$r-$l-$rightPos-$x-$(repr(letters))-$hiddenIn-$shuffleSeed
 				end
 			end
 		end
@@ -637,6 +641,7 @@ SumAnglesTriangleEquilateral: macro()
 				steps: do
 					- $ solveSumAnglesEquilateral(given, missing, third)
 				end
+				id: $p-$(repr(letters))-$shuffleSeed
 			end
 		end
 	end

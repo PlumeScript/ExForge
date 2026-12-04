@@ -23,6 +23,7 @@ invPb: macro(pb)
 		get: macro(pb)
 			@Question(invPb)
 				src: $pb
+				id: $pb.id
 			end
 		end
 	end
@@ -112,7 +113,7 @@ pbCalcN2: macro(context, names:, ?trap)
 					isLoss: $(isLoss==1)
 				end
 				name: $(name != 0 and name)
-				id: $unknown-$isLoss
+				id: $context.id-$unknown-$isLoss-$name
 			end
 		end
 	end
@@ -199,7 +200,7 @@ pbMulX: macro(context, names:, Number minDepth: 1, Number maxDepth: 1,depth:, ?t
 					depth: $depth
 				end
 				name: $(name != 0 and name)
-				id: $unknown-$depth
+				id: $context.id-$unknown-$depth-$name
 			end
 		end
 	end
@@ -325,7 +326,7 @@ pbEvalLin: macro(context, minItemCount:2, maxItemCount: 3, maxOnes: 2, names:, ?
 				solution: $(result/10)
 				calcul: $tip
 				name: $(name != 0 and name)
-				id: $(itemCount)-$(Table.join(...select))
+				id: $(itemCount)-$(Table.join(...select))-$context.id-$name
 			end
 		end
 	end

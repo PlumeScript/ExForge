@@ -68,6 +68,7 @@ drawCircleIntersection: macro(?zero, ?one, ?two, ?infinite)
 				elseif count == "infinite"
 					- $ figure2D.Circle(figure2D.Vect2D(0, 0),figure2D.Vect2D(r1, 0))
 				end
+				id: $count-$r1-$r2-$delta
 			end
 		end
 	end
@@ -194,6 +195,7 @@ drawCircle: macro(?disk, ?disque, ?radius, ?diameter, ?rope, ?dotin, ?bydef)
 						- $ figure2D.Dot(center, label: _A, ?cross)
 					end
 				end
+				id: $(repr(letters))-$angle1-$angle2-$r-$disk-$radius
 			end
 		end
 	end
@@ -239,6 +241,7 @@ draw3CircleDot: macro
 					- $ figure2D.Dot(C, label: _C, angle: a1+a2+a3, ?cross)
 
 				end
+				id: $r-$a1-$a2-$a3-$(repr(letters))
 			end
 		end
 	end
@@ -281,6 +284,7 @@ drawDot2Circle: macro
 					- $ figure2D.Dot(C, label: _C, ?cross)
 
 				end
+				id: $r1-$r2-$a1-$a2-$a3-$(repr(letters))
 			end
 		end
 	end

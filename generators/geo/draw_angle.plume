@@ -121,6 +121,7 @@ ref drawAngle: macro(Number minAngle: 0, Number maxAngle: 180, Number precision:
 					- $ Dot(B, label: _B, deg: 180 + rotation + angle/2, cross: indirect)
 					- $ Dot(C, label: _C, angle: Math.pi + (B-C).normal().angle(), ?cross)
 				end
+				id: $angle-$(repr(letters))-$rotation-$position
 			end
 		end
 	end
@@ -138,6 +139,7 @@ measureAngle: macro(...args)
 			@Question(measure)
 				figure: $angle.figure
 				description: $pages.formula(\\widehat{$angle.name} = $angle.measure°)
+				id: $angle.id
 			end
 		end
 	end

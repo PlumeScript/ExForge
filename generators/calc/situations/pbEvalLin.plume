@@ -98,6 +98,7 @@ boulangerie: @QuestionFactory
 			renderSolution: macro(question)
 				Le montant total à payer est de $(Number(question.solution).localize()) €.
 			end
+			id: $(repr(items))--$(repr(vars))
 		end
 	end
 end
@@ -154,6 +155,7 @@ papeterie: @QuestionFactory
 			renderSolution: macro(question)
 				Le montant total à payer est de $(Number(question.solution).localize()) €.
 			end
+			id: $(repr(items))--$(repr(vars))
 		end
 	end
 end
@@ -208,6 +210,7 @@ dinoshop: @QuestionFactory
 			renderSolution: macro(question)
 				Le montant total à payer est de $(Number(question.solution).localize()) €.
 			end
+			id: $(repr(items))--$(repr(vars))
 		end
 	end
 end
@@ -262,6 +265,7 @@ cinema: @QuestionFactory
 			renderSolution: macro(question)
 				Le montant total à payer est de $(Number(question.solution).localize()) €.
 			end
+			id: $(repr(items))--$(repr(vars))
 		end
 	end
 end
@@ -318,6 +322,7 @@ marche: @QuestionFactory
 			renderSolution: macro(question)
 				Le montant total à payer est de $(Number(question.solution).localize()) €.
 			end
+			id: $(repr(items))--$(repr(vars))
 		end
 	end
 end
@@ -374,6 +379,7 @@ librairie: @QuestionFactory
 			renderSolution: macro(question)
 				Le montant total à payer est de $(Number(question.solution).localize()) €.
 			end
+			id: $(repr(items))--$(repr(vars))
 		end
 	end
 end

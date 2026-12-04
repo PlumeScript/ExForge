@@ -89,6 +89,7 @@ TriangleChaslesFirst: macro(approx:, unit:\s, ?easy, ?medium)
 						end
 					end
 				end
+				id: $whole-$pos-$(repr(letters))-$unit-$shuffleSeed
 			end
 		end
 	end
@@ -166,6 +167,7 @@ TriangleChaslesLast: macro(approx:, unit:\s, ?easy, ?medium)
 						end
 					end
 				end
+				id: $whole-$pos-$(repr(letters))-$unit-$shuffleSeed
 			end
 		end
 	end

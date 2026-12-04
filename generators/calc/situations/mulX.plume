@@ -2795,6 +2795,7 @@ matrioska: @QuestionFactory
 			division: $context.division
 			renderInstructions: $context.instructions
 			renderSolution:  $context.solution
+			id: $contextNum-$start-$(repr(values))
 		end
 	end
 end

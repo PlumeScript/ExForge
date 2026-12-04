@@ -1134,7 +1134,7 @@ ifThen: do
 						isTruth: $valid
 						infos: $infos
 					end
-					id: $i
+					id: $i-$(repr(letters))-$(repr(numbers))
 				end
 			end
 		end

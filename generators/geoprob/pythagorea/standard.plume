@@ -104,6 +104,7 @@ PythagoreaDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational,
 						- $ solveDirectPythagorea1(tri.right, tri.leg1, tri.leg2, AB, AC, BC)
 					end
 				end
+				id: $pt.id-$(repr(letters))-$unit-$hiddenIn-$shuffleSeed
 			end
 		end
 	end
@@ -193,6 +194,7 @@ PythagoreaDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational,
 						- $ solveDirectPythagorea2(tri.right, tri.leg1, tri.leg2, AB, AC, BC)
 					end
 				end
+				id: $pt.id-$(repr(letters))-$unit-$hiddenIn-$shuffleSeed
 			end
 		end
 	end
@@ -260,6 +262,7 @@ PythagoreaIsoscelesDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium)
 					end
 					- $ solveIsoscelesDirectPythagorea1(tri.right, tri.leg1, tri.leg2, AB, BC, BC2)
 				end
+				id: $pt.id-$(repr(letters))-$unit-$hiddenIn-$shuffleSeed
 			end
 		end
 	end
@@ -327,6 +330,7 @@ PythagoreaIsoscelesDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium)
 					end
 					- $ solveIsoscelesDirectPythagorea2(tri.right, tri.leg1, tri.leg2, AB, BC, AB2)
 				end
+				id: $pt.id-$(repr(letters))-$unit-$hiddenIn-$shuffleSeed
 			end
 		end
 	end
@@ -416,6 +420,7 @@ PythagoreaCirc1: macro(approx:, unit:\s, ?easy, ?medium)
 					end
 					- $ solveDirectPythagorea2(tri.right, tri.leg1, tri.leg2, b, BC, c)
 				end
+				id: $r-$b-$(repr(letters))-$unit-$shuffleSeed
 			end
 		end
 	end
@@ -495,6 +500,7 @@ PythagoreaCirc2: macro(approx:, unit:\s, ?easy, ?medium)
 						end
 					end
 				end
+				id: $pt.id-$(repr(letters))-$unit-$shuffleSeed
 			end
 		end
 	end

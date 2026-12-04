@@ -80,6 +80,7 @@ drawTriangle2angles: macro(Number precision: 1)
 					- $ lineLabel(A, B, l.."cm")
 				end
 				tip: Si vous avez été précis, vous aurez $pages.formula(\\widehat{$_A$_C$_B}=$(180-a1-a2)°)
+				id: $a1-$r-$l-$(repr(letters))-$rotation-$position
 			end
 		end
 	end
@@ -133,6 +134,7 @@ drawTriangle2lengths: macro(Number precision: 1)
 					- $ lineLabel(B, A, l1.."cm")
 					- $ lineLabel(C, B, l2.."cm")
 				end
+				id: $a-$r-$l1-$(repr(letters))-$rotation
 			end
 		end
 	end
@@ -193,6 +195,7 @@ drawRegularPolygon: macro(minSide: 3, maxSide: 8)
 						end
 					end
 				end
+				id: $n-$l-$offset
 			end
 		end
 	end

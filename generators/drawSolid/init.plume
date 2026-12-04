@@ -30,6 +30,7 @@ Cube: macro
 		get: macro(_, wr, hr, fromBottom, fromRight)
 			@Question(drawCube)
 				instructions: (wr: $wr, hr:$hr, fromBottom: $(fromBottom==1), fromRight: $(fromRight==1))
+				id: $wr-$hr-$fromBottom-$fromRight
 			end
 		end
 	end
@@ -54,6 +55,7 @@ Cuboid: macro
 		get: macro(_, wr, hr, fromBottom, fromRight)
 			@Question(drawCuboid)
 				instructions: (wr: $wr, hr:$hr, fromBottom: $(fromBottom==1), fromRight: $(fromRight==1))
+				id: $wr-$hr-$fromBottom-$fromRight
 			end
 		end
 	end
@@ -69,7 +71,7 @@ Cone: macro(?cube)
 		end
 
 		get: macro(_)
-			$Question(drawCone)
+			$Question(drawCone, id: cone)
 		end
 	end
 end
@@ -84,7 +86,7 @@ Cylinder: macro(?cube)
 		end
 
 		get: macro(_)
-			$Question(drawCylinder)
+			$Question(drawCylinder, id: cylinder)
 		end
 	end
 end
@@ -99,7 +101,7 @@ RectPyramid: macro(?cube)
 		end
 
 		get: macro(_)
-			$Question(drawRectPyramid)
+			$Question(drawRectPyramid, id: rectPyramid)
 		end
 	end
 end

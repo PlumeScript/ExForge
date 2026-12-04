@@ -57,6 +57,7 @@ ref simplifyRationnal: macro(minP: $empty, maxP: $empty, maxE: $empty, minN: 2, 
 					- $r[1].value
 					- $r[2].value
 				end
+				id: $r[1].value-$r[2].value-$k
 			end
 		end
 	end
@@ -79,6 +80,7 @@ ref simplifyRationnalInteger: macro(minP: $empty, maxP: $empty, maxE: $empty, mi
 					- $ k
 				end
 				solution: $r.value
+				id: $r.value-$k
 			end
 		end
 	end
@@ -102,6 +104,7 @@ ref simplifyRationnalIrreductible: macro(minP: $empty, maxP: $empty, maxE: $empt
 					- $r[1].value
 					- $r[2].value
 				end
+				id: $r[1].value-$r[2].value
 			end
 		end
 	end
@@ -244,6 +247,7 @@ reduceCommonDenominator: macro(minP: $empty, maxP: $empty, maxE: $empty, minN:, 
 						- $e
 					end
 				end
+				id: $a.value-$b.value-$c.value-$d.value-$switch
 			end
 		end
 	end
@@ -368,6 +372,7 @@ addSubRationnal: macro(minP: $empty, maxP: $empty, maxE: $empty, minN:, maxN:, m
 						- $ b.value
 					end
 				end
+				id: $a.value-$b.value-$c.value-$d.value-$opp-$switch
 			end
 		end
 	end
@@ -482,6 +487,7 @@ ref mulRationnal: macro(minP: $empty, maxP: $empty, maxE: $empty, minN:, maxN:, 
 						- $ (d.value+1)
 					end
 				end
+				id: $a.value-$b.value-$c.value-$d.value-$switch
 			end
 		end
 	end

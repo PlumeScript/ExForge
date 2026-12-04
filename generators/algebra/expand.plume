@@ -43,6 +43,7 @@ simpleExpand: macro(sum, opps: (/, *))
 					- $ factor * sum.steps[1]
 					- $ (factor * sum.steps[1]).expand()
 				end
+				id: $sum.id-$factor-$opp
 			end
 		end
 	end

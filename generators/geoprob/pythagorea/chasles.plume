@@ -133,6 +133,7 @@ PythagoreaChaslesFirst: macro(sourceGenerator)
 					end
 					- $source.steps[2]
 				end
+				id: $source.id-$removedLengthPos-$pos-$letterSeed-$shuffleSeed
 			end
 		end
 	end
@@ -212,6 +213,7 @@ PythagoreaChaslesLast: macro(sourceGenerator)
 						end
 					end
 				end
+				id: $source.id-$pos-$letterSeed-$shuffleSeed
 			end
 		end
 	end
@@ -326,6 +328,7 @@ PythagoreaChaslesMidFirst: macro(sourceGenerator)
 						- $st
 					end
 				end
+				id: $source.id-$shuffleSeed
 			end
 		end
 	end
@@ -395,6 +398,7 @@ PythagoreaChaslesMidLast: macro(sourceGenerator)
 						- $e2
 					end
 				end
+				id: $source.id
 			end
 		end
 	end

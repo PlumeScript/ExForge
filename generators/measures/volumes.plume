@@ -52,6 +52,7 @@ cuboid: macro(unit:, minn: 1, maxn: 5, ?cube)
 				formula: volumeCuboid
 				instruction: (l: $l, L: $L, h: $h, a:$l, _unit: $unit)
 				// a: l for compute cube formula - dirty
+				id: $l-$L-$h-$unit
 			end
 		end
 	end
@@ -93,6 +94,7 @@ pyramidRect: macro(unit:, minn: 1, maxn: 5, ?square)
 				formula: volumePyramidRect
 				instruction: (l: $l, L:$L, h: $h, c: $l, _unit: $unit)
 				// c: l for compute square formula - dirty
+				id: $l-$L-$h-$unit
 			end
 		end
 	end
@@ -119,6 +121,7 @@ cylinder: macro(unit:, minn: 1, maxn: 5)
 			@Question(applyFormula)
 				formula: volumeCylinder
 				instruction: (r: $r, h: $h, pi: 3, _unit: $unit)
+				id: $r-$h-$unit
 			end
 		end
 	end
@@ -144,6 +147,7 @@ cone: macro(unit:, minn: 1, maxn: 5)
 			@Question(applyFormula)
 				formula: volumeCone
 				instruction: (r: $r, h: $h, pi: 3, _unit: $unit)
+				id: $r-$h-$unit
 			end
 		end
 	end

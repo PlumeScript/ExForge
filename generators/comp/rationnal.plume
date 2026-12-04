@@ -86,6 +86,7 @@ rationnalFromNumerator: macro(minP: $empty, maxP: $empty, maxE: $empty, minN:, m
 						end
 					end
 				end
+				id: $a.value-$b.value-$c.value-$d.value
 			end
 		end
 	end
@@ -155,6 +156,7 @@ rationnalFromDenominator: macro(minP: $empty, maxP: $empty, maxE: $empty, minN:,
 						end
 					end
 				end
+				id: $a.value-$b.value-$c.value-$d.value
 			end
 		end
 	end
@@ -200,6 +202,7 @@ rationnalFromNumeratorAndDenominator: macro(minP: $empty, maxP: $empty, maxE: $e
 					- $left
 					- $right
 				end
+				id: $a.value-$b.value-$c.value-$d.value
 			end
 		end
 	end
@@ -266,6 +269,7 @@ rationnalWithPivot: macro(minP: $empty, maxP: $empty, maxE: $empty, minN:, maxN:
 					- $left
 					- $right
 				end
+				id: $a.value-$b.value-$c.value-$d.value-$switch
 			end
 		end
 	end
@@ -344,6 +348,7 @@ rationnalWithInteger: macro(minP: $empty, maxP: $empty, maxE: $empty, minN:, max
 					- $left
 					- $right
 				end
+				id: $a.value-$b.value-$k-$solution-$switch
 			end
 		end
 	end
@@ -367,6 +372,7 @@ rationnalEqual: macro(sourceGenerator)
 					- $source.solution.left
 					- $source.solution.right
 				end
+				id: $source.id
 			end
 		end
 	end

@@ -36,6 +36,7 @@ rationnalPythagoreTriplets: macro(?easy, ?medium, ?hard)
 				- $(a*f)
 				- $(b*f)
 				- $(c*f)
+				id: $a-$b-$c-$f
 			end
 		end
 	end
@@ -62,6 +63,7 @@ irrationnal1PythagoreTriplets: macro(?easy, ?medium, ?hard)
 				- $(a)
 				- $(b)
 				- $(s(a^2+b^2).root())
+				id: $a-$b
 			end
 		end
 	end
@@ -91,6 +93,7 @@ irrationnal2PythagoreTriplets: macro(?easy, ?medium, ?hard)
 				- $(a)
 				- $(s(b^2-a^2).root())
 				- $(b)
+				id: $a-$b
 			end
 		end
 	end
@@ -112,6 +115,7 @@ irrationnalPythagoreIsoscelesTriplets: macro(?easy, ?medium, ?hard)
 				- $(a)
 				- $(a)
 				- $(s(2*a^2).root())
+				id: $a
 			end
 		end
 	end
@@ -132,6 +136,7 @@ irrationnal2PythagoreIsoscelesTriplets: macro(?easy, ?medium, ?hard)
 				- $(s(a^2/2).root())
 				- $(s(a^2/2).root())
 				- $(a)
+				id: $a
 			end
 		end
 	end

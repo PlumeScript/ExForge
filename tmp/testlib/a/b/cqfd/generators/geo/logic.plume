@@ -1,0 +1,1142 @@
+/*
+This file is part of CQFD - A Plume🪶 exercice generator
+
+Copyright © Erwan Barbedor
+Licensed under the MIT License — see LICENSE for details.
+*/
+
+// Dirty and rigid
+// sub-optimal letter generation
+
+// Intersection entre cercles/disques de centres différents
+// corde/diamètre est segment/droite/demi-droite
+
+let pages = $import(pages) // Should be in render
+
+let Question from $import(../../core/cls/question)
+let QuestionFactory from $import(../../core/cls/questionFactory)
+let Choice from $import(../../core/parameters/set)
+let Range from $import(../../core/parameters/range)
+
+use figure2D
+let figure2D = $import(figure2D)
+
+let letters from $import(./utils)
+
+macro f(...args)
+	$pages.formula(processor: ascii, ...args)
+end
+
+/*
+The notation pools of a line, a segment, a half-line and a length, used by $code(shuffle).
+*/
+ref lineNotationPool: do
+	- do
+		- macro(_, A, B, ...letters) $f([$A$B])
+		- macro(_, A, B, ...letters) l'ensemble des points entre $f($A) et $f($B)
+		- macro(_, A, B, ...letters) un segment
+	end
+	- do
+		- macro(_, A, B, ...letters) $f(($A$B))
+		- macro(_, A, B, ...letters) l'ensemble des points alignés avec $f($A) et $f($B)
+		- macro(_, A, B, ...letters) une droite
+	end
+	- do
+		- macro(_, A, B, ...letters) $f([$A$B\))
+		- macro(_, A, B, ...letters) le segment $f([$A$B]) prolongé du côté de $f($B)
+		- macro(_, A, B, ...letters) une demi-droite
+	end
+	- do
+		- macro(_, A, B, ...letters) $f($A$B)
+		- macro(_, A, B, ...letters) la distance entre $f($A) et $f($B)
+		- macro(_, A, B, ...letters) un nombre
+	end
+end
+
+/*
+The notation pools of a circle and a disk, used by $code(shuffle).
+*/
+circlePool: do
+	- do
+		- macro(n, O, ...letters) Le cercle de centre $f($O), de rayon $f($n\0cm)
+		- macro(n, O, ...letters) l'ensemble des points situés à $f($n\0cm) exactement de $f($O)
+	end
+	- do
+		- macro(n, O, ...letters) Le disque de centre $f($O), de rayon $f($n\0cm)
+		- macro(n, O, ...letters) l'ensemble des points situés à $f($n\0cm) ou moins de $f($O)
+	end
+end
+
+angleKindPool: do
+	- do
+		- macro(n, A, B, C, ...letters) L'angle $f(hat($A$B$C)=0°)
+		- macro(n, A, B, C, ...letters) un angle nul
+	end
+	- do
+		- macro(n, A, B, C, ...letters) L'angle $f(hat($A$B$C)=$(1+n*88/10).floor()°)
+		- macro(n, A, B, C, ...letters) un angle aigu
+	end
+	- do
+		- macro(n, A, B, C, ...letters) L'angle $f(hat($A$B$C)=90°)
+		- macro(n, A, B, C, ...letters) un angle droit
+	end
+	- do
+		- macro(n, A, B, C, ...letters) L'angle $f(hat($A$B$C)=$(90+n*88/10).floor()°)
+		- macro(n, A, B, C, ...letters) un angle obtus
+	end
+end
+
+anglePool: do
+	- do
+		- macro(n, A, B, C, ...letters) $f(hat($A$B$C))
+		- macro(n, A, B, C, ...letters) un angle
+	end
+	- do
+		- macro(n, A, B, C, ...letters) $f($A$B$C)
+		- macro(n, A, B, C, ...letters) un triangle
+	end
+end
+
+orthoParPool: do
+	then: $true
+	- do
+		- macro(n, A, B, C, D, ...letters) Si $f(($A$B)) et  $f(($C$D)) n'ont aucun point d'intersection
+		- macro(n, A, B, C, ...letters) elles sont parallèles
+	end
+	- do
+		- macro(n, A, B, C, D, ...letters) Si $f(($A$B)) et  $f(($C$D)) se coupent à angle droit
+		- macro(n, A, B, C, ...letters) elles sont perpendiculaires
+	end
+end
+
+macro sentence(w)
+	if w.sub(1, 1).find("[a-z]", ?rich)
+		$w.sub(1, 1).upper()$w.sub(2, -1)
+	else
+		$w
+	end
+end
+
+
+/*
+Generate a geometrical statement from a $posParam(any, pool, 1), true or false.$newpar
+pool should be $code(geo.lineNotationPool), $code(geo.circlePool), $code(orthoParPool) or $code(geo.anglePool). $newpar
+Support $code(\0?alwaysTrue) and $code(\0?alwaysFalse).
+*/
+shuffle: macro(pool, ?alwaysTrue, ?alwaysFalse)
+	if alwaysTrue and alwaysFalse
+		raise Theses flags arn't compatibles
+	end
+	@QuestionFactory
+		parameters: do
+			- $Range(1, 4) // first
+			- $Range(1, 3) // wich one
+			if alwaysFalse
+				- $Range(1, 4) // second
+			else
+				- $Choice(x)
+			end
+			- $Range(1, 3) // wich one
+		end
+		hyperParameters: do
+			- $letters(4)
+			- $Range(1, 10)
+		end
+		get: macro(a, b, c, d, letters, n)
+
+			if c=="x"
+				set c = $a
+			end
+
+			set a = $ (a-1) % len(pool) + 1
+			set c = $ (c-1) % len(pool) + 1
+
+			set b = $ (b-1) % len(pool[a]) + 1
+			set d = $ (d-1) % len(pool[c]) + 1
+
+			// Natural wording
+			if b != 1
+				set a, b, c, d = ($c, $d, $a, $b)
+			end
+
+			if a == c and b == d
+				return
+			elseif alwaysFalse and a == c
+				return
+			// Not double
+			elseif b == d
+				return
+			// Not 3 first
+			elseif pool == lineNotationPool and a == 3
+				return
+			// "un nombre" should be associated with a notation
+			elseif pool == lineNotationPool and (c == 4 and d == 3 and b != 1 or a == 4 and b == 3 and d != 1)
+				return
+			end
+
+			let given  = $pool[a][b]
+			let target = $pool[c][d]
+			
+			return @Question(logic)
+				let connexion = if pool.then?
+					alors
+				else
+					est
+				end
+				instruction: @sentence $given($n, ...letters) $connexion $target($n, ...letters)
+				solution: do
+					isTruth: $ a==c
+					infos: do
+						explanation: if a != c
+							@sentence $given($n, ...letters) $connexion $pool[a][d]($n, ...letters)
+						else
+							par définition
+						end
+					end
+				end
+				id: $a-$b-$c-$d
+			end
+		end
+	end
+end
+
+macro sw(n, ...items)
+	$items[n]
+end
+
+/*
+The geometrical notion pools, one per concept (circle, disk, center, radius, ...), used by the $code(ifThen) factories.
+*/
+let ifThenPool = do
+	circle: do
+		letters: 2
+		number: 1
+		valid: do
+			- macro(A, B, n)
+				sentence: si $f($A$B = $n\0cm), alors $f($A) appartient au cercle de centre $f($B), de rayon $f($n\0cm)
+				explanation: par définition
+			end
+			// Reciproque
+			- macro(A, B, n)
+				sentence: si $f($A) appartient au cercle de centre $f($B), de rayon $f($n\0cm) alors $f($A$B = $n\0cm)
+				explanation: par définition
+			end
+		end
+		invalid: do
+			- macro(A, B, n)
+				sentence: si $f($A$B < $n\0cm), alors $f($A) appartient au cercle de centre $f($B), de rayon $f($n\0cm)
+				figure: do
+					- $figure2D.Circle((0, 0), (1, 0))
+					- $figure2D.Dot((0, 0), label: $B, ?cross)
+					- $figure2D.Dot((0.5, 0.5), label: $A, ?cross)
+				end
+			end
+			- macro(A, B, n)
+				sentence: si $f($A$B > $n\0cm), alors $f($A) appartient au cercle de centre $f($B), de rayon $f($n\0cm)
+				figure: do
+					- $figure2D.Circle((0, 0), (1, 0))
+					- $figure2D.Dot((0, 0), label: $B, ?cross)
+					- $figure2D.Dot((1.5, -0.5), label: $A, ?cross)
+				end
+			end
+			// Reciproques
+			- macro(A, B, n)
+				sentence: si $f($A) appartient au cercle de centre $f($B), de rayon $f($n\0cm), alors $f($A$B < $n\0cm)
+				figure: do
+					- $figure2D.Circle((0, 0), (1, 0))
+					- $figure2D.Dot((0, 0), label: $B, ?cross)
+					- $figure2D.Dot((-1, 0), label: $A, angle: $(-Math.pi), ?cross)
+				end
+			end
+			- macro(A, B, n)
+				sentence: si $f($A) appartient au cercle de centre $f($B), de rayon $f($n\0cm), alors $f($A$B > $n\0cm)
+				figure: do
+					- $figure2D.Circle((0, 0), (1, 0))
+					- $figure2D.Dot((0, 0), label: $B, ?cross)
+					- $figure2D.Dot((-1, 0), label: $A, angle: $(-Math.pi), ?cross)
+				end
+			end
+		end
+	end
+	disque: do
+		letters: 2
+		number: 1
+		valid: do
+			- macro(A, B, n)
+				sentence: si $f($A$B = $n\0cm), alors $f($A) appartient au disque de centre $f($B), de rayon $f($n\0cm)
+				explanation: par définition
+			end
+			- macro(A, B, n)
+				sentence: si $f($A$B < $n\0cm), alors $f($A) appartient au disque de centre $f($B), de rayon $f($n\0cm)
+				explanation: par définition
+			end
+			- macro(A, B, n)
+				sentence: si $f($A) appartient au cercle de centre $f($B), de rayon $f($n\0cm), alors $f($A$B = $n\0cm)
+				explanation: par définition
+			end
+			- macro(A, B, n)
+				sentence: si $f($A) appartient au disque de centre $f($B), de rayon $f($n\0cm), alors $f($A$B \\leq $n\0cm)
+				explanation: par définition
+			end
+		end
+		invalid: do
+			- macro(A, B, n)
+				sentence: si $f($A$B > $n\0cm), alors $f($A) appartient au disque de centre $f($B), de rayon $f($n\0cm)
+				figure: do
+					- $figure2D.Circle((0, 0), (1, 0), fill: #aaa5)
+					- $figure2D.Dot((0, 0), label: $B, ?cross)
+					- $figure2D.Dot((1.5, 0), label: $A, ?cross)
+				end
+			end
+			// Reciproques
+			- macro(A, B, n)
+				sentence: si $f($A) appartient au disque de centre $f($B), de rayon $f($n\0cm), alors $f($A$B > $n\0cm)
+				figure: do
+					- $figure2D.Circle((0, 0), (1, 0), fill: #aaa5)
+					- $figure2D.Dot((0, 0), label: $B, ?cross)
+					- $figure2D.Dot((0.5, 0.5), label: $A, ?cross)
+				end
+			end
+			- macro(A, B, n)
+				sentence: si $f($A) appartient au disque de centre $f($B), de rayon $f($n\0cm), alors $f($A$B = $n\0cm)
+				figure: do
+					- $figure2D.Circle((0, 0), (1, 0), fill: #aaa5)
+					- $figure2D.Dot((0, 0), label: $B, ?cross)
+					- $figure2D.Dot((0.5, 0), label: $A, ?cross)
+				end
+			end
+			- macro(A, B, n)
+				sentence: si $f($A) appartient au disque de centre $f($B), de rayon $f($n\0cm), alors $f($A$B < $n\0cm)
+				figure: do
+					- $figure2D.Circle((0, 0), (1, 0), fill: #aaa5)
+					- $figure2D.Dot((0, 0), label: $B, ?cross)
+					- $figure2D.Dot((-1, 0), label: $A, angle: $(-Math.pi), ?cross)
+				end
+			end
+		end
+	end
+	center: do
+		letters: 3
+		number: 0
+		valid: do
+			- macro(A, B, C)
+				sentence: si $f($A) est le centre du disque $f(cc D), alors $f($A \\in cc D)
+				explanation: le centre est bien à moins d'un rayon... Du centre!
+			end
+			- macro(A, B, C)
+				sentence: si $f([$A$B]) est un diamètre du cercle $f(cc C) de centre $f($C), alors $f($C \\in [$A$B])
+				explanation: par définition
+			end
+			- macro(A, B, C)
+				sentence: si $f([$A$B]) est un diamètre du cercle $f(cc C) de centre $f($C), alors $f( $A$C=$C$B)
+				explanation: le centre du cercle est le milieu de tout diamètre
+			end
+			- macro(A, B, C)
+				sentence: si $f([$A$B]) est un diamètre du cercle $f(cc C) de centre $f($C), alors $f($C) est le milieu de $f([$A$B])
+				explanation: le centre du cercle est le milieu de tout diamètre
+			end
+			- macro(A, B, C)
+				sentence: Si $f([$A$C]) est un rayon du cercle $f(cc C), alors   le centre de $f(cc C) est $f($A) ou $f($C)
+				explanation: un rayon est le segment qui relie le centre du cercle à un point du cercle
+			end
+		end
+		invalid: do
+			- macro(A, B, C)
+				sentence: si $f($A) est le centre du cercle $f(cc C), alors $f($A \\in cc C)
+				figure: do
+					- $figure2D.Circle((0, 0), (1, 0))
+					- $figure2D.Dot((0, 0), label: $A, ?cross)
+				end
+			end
+			- macro(A, B, C)
+				sentence: Soit $f(cc D) un disque. Si $f($A \\in cc D), alors $f($A) est le centre de $f(cc D)
+				figure: do
+					- $figure2D.Circle((0, 0), (1, 0), fill: #aaa5)
+					- $figure2D.Dot((0.5, 0.5), label: $A, ?cross)
+				end
+			end
+			- macro(A, B, C)
+				sentence: Si $f([$A$C]) est un rayon du cercle $f(cc C), alors  le centre de $f(cc C)  est $f($A)
+				figure: do
+					- $figure2D.Circle((0, 0), (1, 0))
+					- $figure2D.Segment((0, 0), (1, 0))
+					- $figure2D.Dot((0, 0), label: $C, ?cross)
+					- $figure2D.Dot((1, 0), label: $A, ?cross)
+				end
+			end
+		end
+	end
+	radius: do
+		letters: 3
+		number: 0
+		valid: do
+			- macro(O, A, _)
+				sentence: Soit $f(cc C) un cercle. Si $f($O) est le centre de $f(cc C) et $f($A \\in cc C), alors $f([$O$A]) est un rayon de $f(cc C)
+				explanation: par définition
+			end
+			- macro(O, A, _)
+				sentence: Soit $f(cc C) un cercle. Si $f($O \\in cc C) et $f($A \\in cc C), alors $f([$O$A]) est une corde de $f(cc C)
+				explanation: par définition
+			end
+			- macro(O, A, _)
+				sentence: Soit $f(cc C) un cercle. Si $f([$O$A]) est une corde de $f(cc C) passant par son centre, alors $f([$O$A]) est un diamètre de $f(cc C)
+				explanation: par définition
+			end
+			- macro(A, B, C)
+				sentence: Si $f($A) et $f($B) appartiennent au cercle de centre $f($C), alors $f($A$C = $B$C)
+				explanation: tous les points du cercle sont à la même distance de son centre
+			end
+			// Reciproques
+			- macro(O, A, _)
+				sentence: Soit $f(cc C) un cercle. Si  $f([$O$A]) est une corde de $f(cc C), alors $f($O \\in cc C)
+				explanation: par définition
+			end
+			- macro(O, A, _)
+				sentence: Soit $f(cc C) un cercle. Si  $f([$O$A]) est une corde de $f(cc C), alors $f($A \\in cc C)
+				explanation: par définition
+			end
+			- macro(O, A, _)
+				sentence: Soit $f(cc C) un cercle. Si $f([$O$A]) est un diamètre de $f(cc C), alors $f([$O$A]) est une corde de $f(cc C) passant par son centre
+				explanation: par définition
+			end
+			- macro(O, A, B)
+				sentence: Soit $f(cc D) un disque de diamètre $f([$O$A]). Si $f($B \\in  [$O$A]) alors $f($B \\in cc D)
+				explanation: un disque contient tous les points de son diamètre
+			end
+		end
+		invalid: do
+			- macro(O, A, _)
+				sentence: Soit $f(cc C) un cercle. Si $f($O \\in cc C) et $f($A \\in cc C), alors $f([$O$A]) est un rayon de $f(cc C)
+				figure: do
+					- $figure2D.Circle((0, 0), (1, 0))
+					- $figure2D.Dot((0, 0), ?cross)
+					- $figure2D.Segment((1, 0), (0, 1))
+					- $figure2D.Dot((1, 0), label: $O, ?cross)
+					- $figure2D.Dot((0, 1), label: $A, ?cross)
+				end
+			end
+			- macro(O, A, _)
+				sentence: Soit $f(cc C) un cercle. Si $f($O) est le centre de $f(cc C) et $f($A \\in cc C), alors $f([$O$A]) est une corde de $f(cc C)
+				figure: do
+					- $figure2D.Circle((0, 0), (1, 0))
+					- $figure2D.Segment((0, 0), (1, 0))
+					- $figure2D.Dot((0, 0), label: $O, ?cross)
+					- $figure2D.Dot((1, 0), label: $A, ?cross)
+				end
+			end
+			- macro(O, A, _)
+				sentence: Soit $f(cc C) un cercle. Si $f([$O$A]) passe par le centre de $f(cc C), alors $f([$O$A]) est un diamètre de $f(cc C)
+				figure: do
+					- $figure2D.Circle((0, 0), (1, 0))
+					- $figure2D.Dot((0, 0), ?cross)
+					- $figure2D.Segment((-2, 0), (1.5, 0))
+					- $figure2D.Dot((-2, 0), label: $O, ?cross)
+					- $figure2D.Dot((1.5, 0), label: $A, ?cross)
+				end
+			end
+			- macro(A, B, C)
+				sentence: Si $f($A$C = $B$C), alors $f($A) et $f($B) appartiennent au cercle de centre $f($C)
+				figure: do
+					- $figure2D.Circle((0, 0), (1, 0))
+					- $figure2D.Dot((0, 0), label: $C, ?cross)
+					- $figure2D.Dot((2, 0), label: $A, ?cross)
+					- $figure2D.Dot((0, 2), label: $B, ?cross)
+				end
+			end
+			- macro(A, B, C)
+				sentence: Si $f($A) et $f($B) appartiennent au disque de centre $f($C), alors $f($A$C = $B$C)
+				figure: do
+					- $figure2D.Circle((0, 0), (1, 0), fill: #aaa5)
+					- $figure2D.Dot((0, 0), label: $C, ?cross)
+					- $figure2D.Dot((0.4, -0.4), label: $A, ?cross)
+					- $figure2D.Dot((0, 0.8), label: $B,  angle:$(Math.pi/2), ?cross)
+				end
+			end
+			- macro(A, B, C)
+				sentence: Si $f($A$C = $B$C), alors $f($A) et $f($B) appartiennent au disque de centre $f($C)
+				figure: do
+					- $figure2D.Circle((0, 0), (1, 0), fill: #aaa5)
+					- $figure2D.Dot((0, 0), label: $C, ?cross)
+					- $figure2D.Dot((2, 0), label: $A, ?cross)
+					- $figure2D.Dot((0, 2), label: $B, ?cross)
+				end
+			end
+			- macro(O, A, B)
+				sentence: Soit $f(cc C) un cercle de diamètre $f([$O$A]). Si $f($B \\in  [$O$A]) alors $f($B \\in cc C)
+				figure: do
+					- $figure2D.Circle((0, 0), (1, 0))
+					- $figure2D.Segment((-1, 0), (1, 0))
+					- $figure2D.Dot((-1, 0), label: $O, ?cross)
+					- $figure2D.Dot((1, 0), label: $A, ?cross)
+					- $figure2D.Dot((0.5, 0), label: $B, ?cross)
+				end
+			end
+		end
+	end
+
+	_in: do
+		letters: 3
+		number: 0
+		valid: do
+			- macro(A, B, C)
+				sentence: si $f($A \\in [$B$C]), alors $f($A) est "sur" $f([$B$C])
+				explanation: par définition
+			end
+			- macro(A, B, C)
+				sentence: si $f($A) est "sur" $f([$B$C]), alors on écrira $f($A \\in [$B$C])
+				explanation: par définition
+			end
+			- macro(A, B, C)
+				sentence: si $f($A \\notin [$B$C]), alors $f($A) est "en dehors" de $f([$B$C])
+				explanation: par définition
+			end
+		end
+		invalid: do
+			- macro(A, B, C)
+				sentence: si $f($A \\in [$B$C]), alors $f($A) est "en dehors" de $f([$B$C])
+				explanation: $f($A) est "sur" de $f([$B$C])
+			end
+			- macro(A, B, C)
+				sentence: si $f($A \\notin [$B$C]), alors $f($A) est "sur" $f([$B$C])
+				explanation: $f($A) est "en dehors" de $f([$B$C])
+			end
+			- macro(A, B, C)
+				sentence: si $f($A) est "sur" $f([$B$C]), alors on écrira $f($A \\notin [$B$C])
+				explanation:  on écrira $f($A \\in [$B$C])
+			end
+		end
+	end
+	middle: do
+		letters: 3
+		number: 0
+		valid: do
+			- macro(A, B, C)
+				sentence: si $f($A$B=$B$C) et $f($B \\in [$A$C]), alors $f($B) est le milieu de $f([$A$C])
+				explanation: par définition
+			end
+			- macro(A, B, C)
+				sentence: si $f($B) est le milieu de $f([$A$C]), alors $f($A$B=$B$C)
+				explanation: par définition
+			end
+			- macro(A, B, C)
+				sentence: si $f($B) est le milieu de $f([$A$C]), alors $f($B \\in [$A$C])
+				explanation: par définition
+			end
+			- macro(A, B, C)
+				sentence: si $f($B) est le milieu de $f([$A$C]), alors $f($B$C = $A$C \\div 2)
+				explanation: le milieu de $f([$A$C]) est à égale distance des extrémités, soit la moitié de la longueur
+			end
+		end
+		invalid: do
+			- macro(A, B, C)
+				sentence: si $f($A$B=$B$C), alors $f($B) est le milieu de $f([$A$C])
+				figure: do
+					- $figure2D.Segment((-1, 0), (1, 0))
+					- $figure2D.Dot((-1, 0), label: $A, ?cross)
+					- $figure2D.Dot((1, 0), label: $C, ?cross)
+					- $figure2D.Dot((0, 1), label: $B, ?cross)
+				end
+			end
+			- macro(A, B, C)
+				sentence: si $f($B \\in [$A$C]), alors $f($B) est le milieu de $f([$A$C])
+				figure: do
+					- $figure2D.Segment((-1, 0), (1, 0))
+					- $figure2D.Dot((-1, 0), label: $A, ?cross)
+					- $figure2D.Dot((1, 0), label: $C, ?cross)
+					- $figure2D.Dot((-0.5, 0), label: $B, ?cross)
+				end
+			end
+		end
+	end
+	inter: do
+		letters: 5
+		number: 0
+		valid: do
+			- macro(A, B, C, D, E)
+				sentence: Si $f($E \\in ($A$B)) et $f($E \\in ($C$D)) alors $f($E) est un point d'intersection de $f(($A$B)) et $f(($C$D))
+				explanation: par définition
+			end
+			- macro(A, B, C, D, E)
+				sentence: Si $f($E) est un point d'intersection de $f(($A$B)) et $f(($C$D)) alors $f($E \\in ($A$B)) et $f($E \\in ($C$D))
+				explanation: par définition
+			end
+		end
+		invalid: do
+			- macro(A, B, C, D, E)
+				sentence: Si $f($E) est un point d'intersection de $f(($A$B)) et $f(($C$D)) alors $f($E \\in [$A$B]) et $f($E \\in [$C$D)]
+				figure: do
+					- $figure2D.Line((0, 0), (1, 0))
+					- $figure2D.Line((2, 1), (2, 2))
+					- $figure2D.Dot((0, 0), label: $A, ?cross)
+					- $figure2D.Dot((1, 0), label: $B, ?cross)
+					- $figure2D.Dot((2, 1), label: $C, angle: 0, ?cross)
+					- $figure2D.Dot((2, 2), label: $D, angle: 0, ?cross)
+					- $figure2D.Dot((2, 0), label: $E, angle: $(-Math.pi/4), ?cross)
+				end
+			end
+			- macro(A, B, C, D, E)
+				sentence: Si $f($E \\in ($A$B)) et $f($E \\in ($C$D)) alors $f($E) est un point d'intersection de $f([$A$B]) et $f([$C$D])
+				figure: do
+					- $figure2D.Line((0, 0), (1, 0))
+					- $figure2D.Line((2, 1), (2, 2))
+					- $figure2D.Dot((0, 0), label: $A, ?cross)
+					- $figure2D.Dot((1, 0), label: $B, ?cross)
+					- $figure2D.Dot((2, 1), label: $C, angle: 0, ?cross)
+					- $figure2D.Dot((2, 2), label: $D, angle: 0, ?cross)
+					- $figure2D.Dot((2, 0), label: $E, angle: $(-Math.pi/4), ?cross)
+				end
+			end
+		end
+	end
+
+	segmentLength: do
+		letters: 3
+		number: 1
+		valid: do
+			- macro(A, B, C, n)
+				sentence: Si $f($A \\in [$B$C]), alors $f($A$B \\leq $B$C)
+				explanation: si $f($A \\in [$B$C]), alors $f($A$B + $A$C = $B$C), donc $f($A$B \\leq $B$C)
+			end
+			- macro(A, B, C, n)
+				sentence: Si $f($A$B > $B$C), alors $f($A \\notin [$B$C])
+				explanation: par définition
+			end
+		end
+		invalid: do
+			- macro(A, B, C, n)
+				sentence: Si $f($A$B \\leq $B$C), alors $f($A \\in [$B$C])
+				figure: do
+					- $figure2D.Segment((0, 0), (2, 0))
+					- $figure2D.Dot((0, 0), label: $B, ?cross)
+					- $figure2D.Dot((2, 0), label: $C, ?cross)
+					- $figure2D.Dot((0.25, 0.5), label: $A, angle:$(Math.pi/2), ?cross)
+				end
+			end
+			- macro(A, B, C, n)
+				sentence: Si $f($A \\notin [$B$C]), alors $f($A$B > $B$C)
+				figure: do
+					- $figure2D.Segment((0, 0), (2, 0))
+					- $figure2D.Dot((0, 0), label: $B, ?cross)
+					- $figure2D.Dot((2, 0), label: $C, ?cross)
+					- $figure2D.Dot((0.25, 0.5), label: $A, angle:$(Math.pi/2), ?cross)
+				end
+			end
+		end
+	end
+
+	lineInter: do
+		letters: 3
+		number: 0
+		valid: do
+			- macro(A, B, C)
+				sentence: Si $f($A \\in [$B$C]), alors $f($A \\in ($B$C))
+			end
+			- macro(A, B, C)
+				sentence: Si $f($A \\in [$B$C]), alors $f($A \\in [$B$C\))
+			end
+			- macro(A, B, C)
+				sentence: Si $f($A \\in [$B$C\)), alors $f($A \\in ($B$C))
+			end
+		end
+		invalid: do
+			- macro(A, B, C)
+				sentence: Si $f($A \\in ($B$C)), alors $f($A \\in [$B$C])
+				figure: do
+					- $figure2D.Line((0, 0), (2, 0))
+					- $figure2D.Dot((0, 0), label: $B, ?cross)
+					- $figure2D.Dot((2, 0), label: $C, ?cross)
+					- $figure2D.Dot((3, 0), label: $A, angle: $(Math.pi/2), ?cross)
+				end
+			end
+			- macro(A, B, C)
+				sentence: Si $f($A \\in [$B$C\)), alors $f($A \\in [$B$C])
+				figure: do
+					- $figure2D.HalfLine((0, 0), (2, 0))
+					- $figure2D.Dot((0, 0), label: $B, ?cross)
+					- $figure2D.Dot((2, 0), label: $C, ?cross)
+					- $figure2D.Dot((3, 0), label: $A, angle: $(Math.pi/2), ?cross)
+				end
+			end
+			- macro(A, B, C)
+				sentence: Si $f($A \\in ($B$C)), alors $f($A \\in [$B$C\))
+				figure: do
+					- $figure2D.Line((0, 0), (2, 0))
+					- $figure2D.Dot((0, 0), label: $B, ?cross)
+					- $figure2D.Dot((2, 0), label: $C, ?cross)
+					- $figure2D.Dot((-1, 0), label: $A, angle: $(Math.pi/2), ?cross)
+				end
+			end
+		end
+	end
+
+	doubleDisque: do
+		letters: 2
+		number: 2
+		valid: do
+			- macro(A, B, n1, n2)
+				if n1==n2
+					set n1 += 1
+				end
+				do
+					sentence: Si $f($A) appartient au disque de centre $f($B) de rayon $f($(min(n1, n2))cm), alors $f($A) appartient au disque de centre $f($B) de rayon $f($(max(n1, n2))cm)
+					explanation: un disque est inclus dans le disque de même centre et de rayon plus grand
+				end
+			end
+			- macro(A, B, n1, n2)
+				if n1==n2
+					set n1 += 1
+				end
+				do
+					sentence: Si $f($A) appartient au cercle de centre $f($B) de rayon $f($(min(n1, n2))cm), alors $f($A) appartient au disque de centre $f($B) de rayon $f($(max(n1, n2))cm)
+					explanation: un cercle est inclus dans le disque de même centre et de rayon plus grand
+				end
+			end
+		end
+		invalid: do
+			- macro(A, B, n1, n2)
+				if n1==n2
+					set n1 += 1
+				end
+				do
+					sentence: Si $f($A) appartient au disque de centre $f($B) de rayon $f($(max(n1, n2))cm), alors $f($A) appartient au disque de centre $f($B) de rayon $f($(min(n1, n2))cm)
+					figure: do
+						- $figure2D.Circle((0, 0), (2, 0), fill: #ddd)
+						- $figure2D.Circle((0, 0), (1, 0), fill: #aaa)
+						- $figure2D.Dot((1.5, 0), label: $A, angle: $(Math.pi/4), ?cross)
+					end
+				end
+			end
+			- macro(A, B, n1, n2)
+				if n1==n2
+					set n1 += 1
+				end
+				do
+					sentence: Si $f($A) appartient au cercle de centre $f($B) de rayon $f($(max(n1, n2))cm), alors $f($A) appartient au disque de centre $f($B) de rayon $f($(min(n1, n2))cm)
+					figure: do
+						- $figure2D.Circle((0, 0), (2, 0))
+						- $figure2D.Circle((0, 0), (1, 0), fill: #aaa5)
+						- $figure2D.Dot((2, 0), label: $A, angle: $(Math.pi/4), ?cross)
+					end
+				end
+			end
+			- macro(A, B, n1, n2)
+				if n1==n2
+					set n1 += 1
+				end
+				do
+					sentence: Si $f($A) appartient au disque de centre $f($B) de rayon $f($(min(n1, n2))cm), alors $f($A) appartient au cercle de centre $f($B) de rayon $f($(max(n1, n2))cm)
+					figure: do
+						- $figure2D.Circle((0, 0), (2, 0))
+						- $figure2D.Circle((0, 0), (1, 0), fill: #aaa5)
+						- $figure2D.Dot((0.5, 0.5), label: $A, angle: $(Math.pi/4), ?cross)
+					end
+				end
+			end
+		end
+	end
+
+	circleDisque: do
+		letters: 2
+		number: 1
+		valid: do
+			- macro(A, B, n)
+				sentence: Si $f($A) appartient au cercle de centre $f($B) de rayon $f($n\0cm), alors $f($A) appartient au disque de centre $f($B) de rayon $f($n\0cm)
+				explanation: un cercle est inclus dans le disque de même centre et de même rayon
+			end
+			- macro(A, B, n)
+				sentence: Si $f($A) n'appartient pas au disque de centre $f($B) de rayon $f($n\0cm), alors $f($A) n'appartient pas au cercle de centre $f($B) de rayon $f($n\0cm)
+			end
+		end
+		invalid: do
+			- macro(A, B, n)
+				sentence: Si $f($A) appartient au disque de centre $f($B) de rayon $f($n\0cm), alors $f($A) appartient au cercle de centre $f($B) de rayon $f($n\0cm)
+				figure: do
+					- $figure2D.Circle((0, 0), (1, 0), fill: #aaa5)
+					- $figure2D.Dot((0, 0), label: $B, ?cross)
+					- $figure2D.Dot((0.5, 0.5), label: $A, ?cross)
+				end
+			end
+			- macro(A, B, n)
+				sentence: Si $f($A) n'appartient pas au cercle de centre $f($B) de rayon $f($n\0cm), alors $f($A) n'appartient pas au disque de centre $f($B) de rayon $f($n\0cm)
+				figure: do
+					- $figure2D.Circle((0, 0), (1, 0), fill: #aaa5)
+					- $figure2D.Dot((0, 0), label: $B, ?cross)
+					- $figure2D.Dot((0.4, -0.4), label: $A, ?cross)
+				end
+			end
+		end
+	end
+
+	align: do
+		letters: 3
+		number: 0
+		valid: do
+			- macro(A, B, C)
+				sentence: Si $f($A\, $B\, $C) sont alignés, alors $f($A \\in ($B$C))
+				explanation: par définition
+			end
+			- macro(A, B, C)
+				sentence: Si $f($A \\in ($B$C)), alors $f($A\, $B\, $C) sont alignés
+				explanation: par définition
+			end
+			// rec false
+			- macro(A, B, C)
+				sentence: Si $f($A \\in [$B$C\)), alors $f($A\, $B\, $C) sont alignés
+				explanation: tous les points de $f([$B$C\\)) sont sur la droite $f(($B$C))
+			end
+			// rec false
+			- macro(A, B, C)
+				sentence: Si $f($A \\in [$B$C]), alors $f($A\, $B\, $C) sont alignés
+				explanation: tous les points de $f([$B$C]) sont sur la droite $f(($B$C))
+			end
+		end
+		invalid: do
+			- macro(A, B, C)
+				sentence: Si $f($A\, $B\, $C) sont alignés, alors $f($A \\in [$B$C])
+				figure: do
+					- $figure2D.Line((0, 0), (1, 0))
+					- $figure2D.Dot((0, 0), label: $B, ?cross)
+					- $figure2D.Dot((1, 0), label: $C, ?cross)
+					- $figure2D.Dot((1.5, 0), label: $A, angle: $(Math.pi/2), ?cross)
+				end
+			end
+			// rec true
+			- macro(A, B, C)
+				sentence: Si $f($A\, $B\, $C) sont alignés, alors $f($A \\in [$B$C\))
+				figure: do
+					- $figure2D.Line((0, 0), (1, 0))
+					- $figure2D.Dot((0, 0), label: $B, ?cross)
+					- $figure2D.Dot((1, 0), label: $C, ?cross)
+					- $figure2D.Dot((-0.5, 0), label: $A, angle: $(Math.pi/2), ?cross)
+				end
+			end
+		end
+	end
+
+	let par = \/\/\/\/
+	orthoparTransitivity: do
+		letters: 6
+		number: 0
+		valid: do
+			- macro(A, B, C, D, E, F)
+				sentence: Si  $f(($A$B)_|_($C$D)) et  $f(($A$B)_|_($F$E)) alors  $f(($C$D) $par ($F$E))
+			end
+			- macro(A, B, C, D, E, F)
+				sentence: Si  $f(($A$B) $par ($C$D)) et  $f(($A$B)  $par ($F$E)) alors  $f(($C$D) $par ($F$E))
+			end
+			- macro(A, B, C, D, E, F)
+				sentence: Si  $f(($A$B) $par ($C$D)) et  $f(($A$B)_|_($F$E)) alors  $f(($C$D) $par ($F$E))
+			end
+		end
+		invalid: do
+			- macro(A, B, C, D, E, F)
+				sentence: Si  $f(($A$B)_|_($C$D)) et  $f(($A$B)_|_($F$E)) alors  $f(($C$D) _|_ ($F$E))
+				explanation: Si  $f(($A$B)_|_($C$D)) et  $f(($A$B)_|_($F$E)) alors  $f(($C$D) $par ($F$E))
+			end
+			- macro(A, B, C, D, E, F)
+				sentence: Si  $f(($A$B) $par ($C$D)) et  $f(($A$B)  $par ($F$E)) alors  $f(($C$D) _|_ ($F$E))
+				explanation: Si  $f(($A$B) $par ($C$D)) et  $f(($A$B)  $par ($F$E)) alors  $f(($C$D) $par ($F$E))
+			end
+			- macro(A, B, C, D, E, F)
+				sentence: Si  $f(($A$B) $par ($C$D)) et  $f(($A$B)_|_($F$E)) alors  $f(($C$D) _|_ ($F$E))
+				explanation: Si  $f(($A$B) $par ($C$D)) et  $f(($A$B)_|_($F$E)) alors  $f(($C$D) $par ($F$E))
+			end
+		end
+	end
+
+	parallelIn: do
+		letters: 5
+		number: 0
+		valid: do
+			- macro(A, B, C, D, E)
+				sentence: do
+					Si $f(($A$B) $par ($C$D)) et $f($E in ($A$B)),\s
+					alors $f($E notin ($C$D))
+				end
+			end
+		end
+		invalid: do
+			- macro(A, B, C, D, E)
+				sentence: do
+					Si $f(($A$B) $par ($C$D)) et $f($E in ($A$B)),\s
+					alors $f($E in ($C$D))
+				end
+				figure: do
+					- $Line((0, 0), (0, 1))
+					- $Line((1, 0), (1, 1))
+					- $Dot((0, 0.5), label: $E, angle: $Math.pi, ?cross)
+					- $Dot((0, 0), label: ($A$B), angle: $Math.pi)
+					- $Dot((1, 0), label: ($C$D), angle: $0)
+				end
+			end
+		end
+	end
+
+	perpendicularAngle: do
+		letters: 5
+		number: 1
+		switch: 1
+		valid: do
+			- macro(A, B, C, D, E, l, s)
+				sentence: do
+					Si $f($E) est le point d'intersection de $f(($A$B)) et $f(($C$D)) et que $f(hat($B$E$C)=90°),\s
+					alors $f(($A$B)_|_($C$D))
+				end
+			end
+			- macro(A, B, C, D, E, l, s)
+				sentence: do
+					Si $f($E) est le point d'intersection de $f(($A$B)) et $f(($C$D)) et que $f(($A$B)_|_($C$D)),\s
+					alors $f(hat($B$E$C)=90°)
+				end
+			end
+		end
+		invalid: do
+			- macro(A, B, C, D, E, l, s)
+				sentence: do
+					Si $f($E) est le point d'intersection de $f(($A$B)) et $f(($C$D)) et que $f(hat($B$C$E)=90°),\s
+					alors $f(($A$B)_|_($C$D))
+				end
+				figure: do
+					let _A = $Vect2D(2, -1)
+					let _B = $Vect2D(0, 1)
+					let _C = $Vect2D(0, 0)
+					let _D = $Vect2D(2, 0)
+					let _E = $Vect2D(1, 0)
+					- $ Angle(_E, _C, _B)
+					- $ Line(_A, _B)
+					- $ Line(_C, _D)
+					- $ Dot(_A, label: A, ?cross)
+					- $ Dot(_B, label: B, angle: Math.pi, ?cross)
+					- $ Dot(_C, label: C, ?cross)
+					- $ Dot(_D, label: D, ?cross)
+					- $ Dot(_E, label: E, ?cross)
+				end
+			end
+			- macro(A, B, C, D, E, l, s)
+				sentence: do
+					Si $f($E) est le point d'intersection de $f(($A$B)) et $f(($C$D)) et que $f(($A$B)_|_($C$D)),\s
+					alors $f(hat($B$C$E)=90°)
+				end
+				figure: do
+					let A = $Vect2D(-1, 0)
+					let B = $Vect2D(1, 0)
+					let C = $Vect2D(0, -1)
+					let D = $Vect2D(0, 1)
+					let E = $Vect2D(0, 0)
+					- $ Line(A, B)
+					- $ Line(C, D)
+					- $ Dot(A, label: "B", ?cross)
+					- $ Dot(B, label: "A", ?cross)
+					- $ Dot(C, label: "C", angle:Math.pi, ?cross)
+					- $ Dot(D, label: "D", angle:Math.pi, ?cross)
+					- $ Dot(E, label: "E", angle: Math.pi/4, ?cross)
+					- $ Angle(E, C, A)
+					- $ RightAngleSector(D, E, A)
+				end
+			end
+		end
+	end
+
+	angleZero: do
+		letters: 3
+		number: 1
+		switch: 1
+		valid: do
+			- macro(A, B, C, l, s)
+				sentence: do
+					Si $f($A) et $f($C) sont au même endroit, alors\s
+					@sw($s)
+						- $f(hat($A$B$C) = 0°)
+						- $f(hat($A$B$C)) est nul
+					end
+				end
+			end
+			- macro(A, B, C, l, s)
+				sentence: do
+					Si\s
+					@sw($s)
+						- $f(hat($A$B$C) = 0°)
+						- $f(hat($A$B$C)) est nul
+					end
+					\salors $f($A in [$B$C\)).
+				end
+			end
+			- macro(A, B, C, l, s)
+				sentence: do
+					Si $f(hat($A$B$C) > 0°) alors $f($A notin [$B$C\))
+				end
+			end
+		end
+		invalid: do
+			- macro(A, B, C, l, s)
+				sentence: do
+					Si\s
+					@sw($s)
+						- $f(hat($A$B$C) = 0°)
+						- $f(hat($A$B$C)) est nul
+					end
+					\salors $f($A) et $f($C) sont au même endroit
+				end
+				figure: do
+					- $HalfLine((0, 0), (2, 0))
+					- $Dot((0, 0), label: $B, ?cross)
+					- $Dot((1.5, 0), label: $C, ?cross)
+					- $Dot((2, 0), label: $A, ?cross)
+				end
+			end
+			- macro(A, B, C, l, s)
+				sentence: do
+					Si\s
+					@sw($s)
+						- $f(hat($A$B$C) = 0°)
+						- $f(hat($A$B$C)) est nul
+					end
+					\salors $f($A notin [$B$C\))
+				end
+				explanation: do
+					Si\s
+					@sw($s)
+						- $f(hat($A$B$C) = 0°)
+						- $f(hat($A$B$C)) est nul
+					end
+					\salors $f($A in [$B$C\))
+				end
+			end
+			- macro(A, B, C, l, s)
+				sentence: do
+					Si $f(hat($A$B$C) > 0°) alors $f($A in [$B$C\))
+				end
+				explanation: do
+					Si $f(hat($A$B$C) > 0°) alors $f($A notin [$B$C\))
+				end
+			end
+			- macro(A, B, C, l, s)
+				sentence: do
+					Si $f($B) et $f($C) sont au même endroit, alors\s
+					@sw($s)
+						- $f(hat($A$B$C) = 0°)
+						- $f(hat($A$B$C)) est nul
+					end
+				end
+				explanation: do
+					Si $f($B) et $f($C) sont au même endroit, alors $f(hat($A$B$C)) n'existe pas.
+				end
+			end
+		end
+	end
+
+	anglestraight: do
+		letters: 3
+		number: 1
+		switch: 1
+		valid: do
+			- macro(A, B, C, l, s)
+				sentence: do
+					Si $f($B in [$A$C]), alors\s
+					@sw($s)
+						- $f(hat($A$B$C) = 180°)
+						- $f(hat($A$B$C)) est plat
+					end
+				end
+			end
+			- macro(A, B, C, l, s)
+				sentence: do
+					Si\s
+					@sw($s)
+						- $f(hat($A$B$C) = 180°)
+						- $f(hat($A$B$C)) est plat
+					end
+					\salors $f($B in ($A$C)).
+				end
+			end
+			- macro(A, B, C, l, s)
+				sentence: do
+					Si\s
+					@sw($s)
+						- $f(hat($A$B$C) = 180°)
+						- $f(hat($A$B$C)) est plat
+					end
+					\salors\s
+					@sw($s)
+						- $f(hat($B$A$C) = 0°)
+						- $f(hat($B$A$C)) est nul
+					end
+				end
+			end
+		end
+
+		invalid: do
+			- macro(A, B, C, l, s)
+				sentence: do
+					Si $f($B in ($A$C)), alors\s
+					@sw($s)
+						- $f(hat($A$B$C) = 180°)
+						- $f(hat($A$B$C)) est plat
+					end
+				end
+				figure: do
+					- $Line((0, 0), (2, 0))
+					- $Dot((0, 0), label: $B, ?cross)
+					- $Dot((1.5, 0), label: $C, ?cross)
+					- $Dot((2, 0), label: $A, ?cross)
+				end
+			end
+			- macro(A, B, C, l, s)
+				sentence: do
+					Si $f($A\,$B\,$C) sont alignés, alors\s
+					@sw($s)
+						- $f(hat($A$B$C) = 180°)
+						- $f(hat($A$B$C)) est plat
+					end
+				end
+				figure: do
+					- $HalfLine((0, 0), (2, 0))
+					- $Dot((0, 0), label: $B, ?cross)
+					- $Dot((1.5, 0), label: $C, ?cross)
+					- $Dot((2, 0), label: $A, ?cross)
+				end
+			end
+		end
+	end
+end
+
+/*
+Generate a geometrical statement to judge true or false, one factory per notion pool of $code(ifThenPool).
+*/
+ifThen: do
+	_: (public: $true, children: $true)
+	for name, infos in items(ifThenPool)
+		$name: @QuestionFactory
+			parameters: do
+				- $ Range(1, len(infos.valid) + len(infos.invalid))
+			end
+			hyperParameters: do
+				for i in seq(infos.number)
+					- $Range(1, 20)
+				end
+				for i in seq(infos.switch? or 0)
+					- $Range(1, 2)
+				end
+				letters: $ letters(infos.letters)
+			end
+			get: macro(i, letters:, ...numbers)
+				let valid = $ i <= len(infos.valid)
+				let item = if valid
+					$infos.valid[i]
+				else
+					$infos.invalid[i-len(infos.valid)]
+				end
+
+				let infos = $item(...List($letters), ...numbers)
+				@Question(logic)
+					instruction: @sentence $infos.sentence
+					solution: do
+						isTruth: $valid
+						infos: $infos
+					end
+					id: $i-$(repr(letters))-$(repr(numbers))
+				end
+			end
+		end
+	end
+end

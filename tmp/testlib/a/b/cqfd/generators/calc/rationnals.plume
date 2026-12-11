@@ -1,0 +1,535 @@
+/*
+This file is part of CQFD - A Plume🪶 exercice generator
+
+Copyright © Erwan Barbedor
+Licensed under the MIT License — see LICENSE for details.
+*/
+
+let FactNumber, FactNumber2Coprimes, FactNumber4 from $import(../../core/parameters/factNumber)
+let Range from $import(../../core/parameters/range)
+let Choice from $import(../../core/parameters/set)
+
+let Question from $import(../../core/cls/question)
+let QuestionFactory from $import(../../core/cls/questionFactory)
+let Node from $import(../../core/utils/tree)
+let FactNumberCls from $import(../../core/utils/factNumber)
+
+macro prettyFrac(a, b)
+	if a == 0
+		0
+	elseif b == 1
+		$a
+	else
+		$Node(/, $a, $b)
+	end
+end
+
+// Plain integer gcd for the per-question arithmetic (fast, no
+// FactNumberCls valuation-vector loops).
+macro igcdInt(a, b)
+	while b != 0
+		let t = $ a % b
+		set a, b = ($b, $t)
+	end
+	return $a
+end
+
+/*
+Generate a fraction $formula(\\frac{ak}{bk}) to simplify, where $code(a\, b) result of $ParamSet(FactNumber2Coprimes).$newline
+$code(k) is between $Param(Number, minK, 2) and $Param(Number, maxK, 10).
+*/
+ref simplifyRationnal: macro(minP: $empty, maxP: $empty, maxE: $empty, minN: 2, maxN: 1000, minK: 2, maxK: 10)
+	@QuestionFactory
+		parameters: do
+			- $ FactNumber2Coprimes(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN)
+			- $ Range(minK, maxK)
+		end
+		validate: macro(r, k)
+			return $ r[1].value * k >= minN and r[1].value * k <= maxN and r[2].value * k >= minN and r[2].value * k <= maxN
+		end
+		get: macro(r, k)
+			@Question(calcul)
+				instruction: @Node(/)
+					- $ r[1].value * k
+					- $ r[2].value * k
+				end
+				solution: @Node(/)
+					- $r[1].value
+					- $r[2].value
+				end
+				id: $r[1].value-$r[2].value-$k
+			end
+		end
+	end
+end
+
+/*
+Generate a fraction $formula(\\frac{nk}{k}) that simplifies to an integer $ParamSet(FactNumber).$newline
+$code(k) is between $Param(Number, minK, 2) and $Param(Number, maxK, 10).
+*/
+ref simplifyRationnalInteger: macro(minP: $empty, maxP: $empty, maxE: $empty, minN: 2, maxN: 1000, minK: 2, maxK: 10)
+	@QuestionFactory
+		parameters: do
+			- $ FactNumber(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN)
+			- $ Range(minK, maxK)
+		end
+		get: macro(r, k)
+			@Question(calcul)
+				instruction: @Node(/)
+					- $ r.value * k
+					- $ k
+				end
+				solution: $r.value
+				id: $r.value-$k
+			end
+		end
+	end
+end
+
+/*
+Generate an irreducible fraction with $ParamSet(FactNumber2Coprimes)
+*/
+ref simplifyRationnalIrreductible: macro(minP: $empty, maxP: $empty, maxE: $empty, minN: 2, maxN: 1000, minK: 2, maxK: 10)
+	@QuestionFactory
+		parameters: do
+			- $ FactNumber2Coprimes(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN)
+		end
+		get: macro(r)
+			@Question(calcul)
+				instruction: @Node(/)
+					- $r[1].value
+					- $r[2].value
+				end
+				solution: @Node(/)
+					- $r[1].value
+					- $r[2].value
+				end
+				id: $r[1].value-$r[2].value
+			end
+		end
+	end
+end
+
+/*
+Rewrite a $ParamSet(simplifyRationnal) as a hole equality between the fraction and its simplification.
+*/
+rationnalHoleEquality: macro(minP: $empty, maxP: $empty, maxE: $empty, minN:, maxN:, minK: 2, maxK: 10, ?integer)
+	@QuestionFactory
+		parameters: do
+			if integer
+				- $ simplifyRationnalInteger(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN, minK: minK, maxK: maxK)
+			else
+				- $ simplifyRationnal(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN, minK: minK, maxK: maxK)
+			end
+			- $ Choice(1, 2, 3, 4)
+			- $ Choice(0, 1)
+		end
+		get: macro(exo, holePos, switch)
+			let a = $exo.instruction
+			let b = $exo.solution
+
+			if switch == 1
+				set a, b = ($b, $a)
+			end
+
+			if (holePos == 1 or holePos == 2) and type(a) == "number"
+				set holePos += 2
+			end
+			if (holePos == 3 or holePos == 4) and type(b) == "number"
+				set holePos -= 2
+			end
+
+
+			let lefti = if type(a) == "number"
+				$a
+			else
+				@Node(/)
+					- if holePos != 1
+						$ a.children[1]
+					else
+						\0...
+					end
+					- if holePos != 2
+						$ a.children[2]
+					else
+						\0...
+					end
+				end
+			end
+			let righti = if type(b) == "number"
+				$b
+			else
+				@Node(/)
+					- if holePos != 3
+						$ b.children[1]
+					else
+						\0...
+					end
+					- if holePos != 4
+						$ b.children[2]
+					else
+						\0...
+					end
+				end
+			end
+
+			@Question(calcRationnalHole)
+				instruction: do
+					left:$lefti
+					right: $righti
+				end
+				solution:do
+					left: $a
+					right: $b
+				end
+				id: $exo.id-$holePos-$switch
+			end
+		end
+	end
+end
+
+/*
+Generate two fractions to rewrite with a common denominator. Use $ParamSet(FactNumber4).$newline
+Support $code(\0?integer), $code(\0?coprime) and $code(\0?multiple).
+*/
+reduceCommonDenominator: macro(minP: $empty, maxP: $empty, maxE: $empty, minN:, maxN:, minK: 2, maxK: 10, ?multiple, ?coprime, ?integer)
+	if integer and (multiple or coprime)
+		raise Integer flag must be used alone
+	end
+	@QuestionFactory
+		parameters: do
+			if integer
+				- $ FactNumber(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN)
+				- $ FactNumber2Coprimes(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN)
+			else
+				- $ FactNumber4(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN, minK: minK, maxK: maxK, multiple: multiple, coprime: coprime)
+				- $Choice(1)
+			end
+		end
+		hyperParameters: do
+			- $Range(0, 100)
+		end
+		get: macro(base, second, switch)
+			@Question(reduceCommonDenominator)
+				let a, b, c, d = if integer
+					- $base
+					- $ FactNumberCls.fromNumber(1)
+					...second
+				else
+					...base
+				end
+
+				if switch % 2 == 0
+					set a, b, c, d = ($c, $d, $a, $b)
+				end
+
+				let e = $ b.value / igcdInt(b.value, d.value) * d.value
+				let as = $ a.value * (e / b.value)
+				let cs = $ c.value * (e / d.value)
+
+				instruction: do
+					- @prettyFrac
+						- $a.value
+						- $b.value
+					end
+					- @prettyFrac
+						- $c.value
+						- $d.value
+					end
+				end
+				solution: do
+					- @prettyFrac
+						- $as
+						- $e
+					end
+					- @prettyFrac
+						- $cs
+						- $e
+					end
+				end
+				id: $a.value-$b.value-$c.value-$d.value-$switch
+			end
+		end
+	end
+end
+
+/*
+Generate an addition or a subtraction between two fractions, using $ParamSet(FactNumber4).$newline
+Use flag $code(\0?integer) to generate an addition or a substraction between a integer and a fraction.$newline
+Use flag $code(\0?percentage) to rewrite one fraction as $formula(a%).$newline
+Use flag $code(\0?noSimplification) to prevent simplification..$newline
+Use flag $code(\0?noNegative) to prevent negatives numbers.
+*/
+addSubRationnal: macro(minP: $empty, maxP: $empty, maxE: $empty, minN:, maxN:, minK: 2, maxK: 10, ?sameDenominator, ?noSameNumerator, ?multiple, ?coprime, ?integer, ?percentage, ?noSimplification, ?noNegative)
+	@QuestionFactory
+		parameters: do
+			if integer
+				- $ FactNumber(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN)
+				- $ FactNumber2Coprimes(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN)
+			else
+				- $ FactNumber4(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN, minK: minK, maxK: maxK, multiple: multiple, coprime: coprime, sameDenominator: sameDenominator, noSameNumerator: noSameNumerator, forceb: (percentage and 100))
+				- $Choice(1)
+			end
+			- $Choice(+, -)
+		end
+		hyperParameters: do
+			- $Range(0, 100)
+		end
+		get: macro(base, second, opp, switch)
+			@Question(calcul)
+				let a, b, c, d = if integer
+					- $base
+					- $ FactNumberCls.fromNumber(1)
+					...second
+				else
+					...base
+				end
+
+				if switch % 2 == 0
+					set a, b, c, d = ($c, $d, $a, $b)
+				end
+
+				let bottom = $ b.value / igcdInt(b.value, d.value) * d.value
+				let left  = $ a.value * (bottom / b.value)
+				let right = $ c.value * (bottom / d.value)
+
+				if opp == "-"
+					set right *= -1
+				end
+
+				if noNegative and left + right < 0
+					set left, right = ($(-right), $(-left))
+					set a, b, c, d = ($c, $d, $a, $b)
+				end
+
+				let top = $ left + right
+				let k = if top == 0
+					1
+				else
+					$ igcdInt(top, bottom)
+				end
+
+				instruction: @Node($opp)
+					- if percentage and b.value == 100
+						$a.value \\%
+					else
+						@prettyFrac
+							- $a.value
+							- $b.value
+						end
+					end
+					- if percentage and d.value == 100
+						$d.value \\%
+					else
+						@prettyFrac
+							- $c.value
+							- $d.value
+						end
+					end
+				end
+				beforeSimplification: @prettyFrac
+					- $top
+					- $bottom
+				end
+				simplification: if noSimplification
+					1
+				else
+					$k
+				end
+				solution: if noSimplification
+					@Node(/)
+						- $ top
+						- $ bottom
+					end
+				elseif top/bottom == (top/bottom).floor()
+					$ top/bottom
+				else
+					@Node(/)
+						- $ top / k
+						- $ bottom / k
+					end
+				end
+				usualTrap: if b.value != d.value
+					if (a.value + c.value)/(b.value + d.value) != top/bottom
+						@prettyFrac
+							- $ a.value + c.value
+							- $ b.value + d.value
+						end
+					else
+						@prettyFrac
+							- $ a.value + c.value
+							- $ b.value
+						end
+					end
+				elseif opp == "+"
+					@prettyFrac
+						- $ a.value + c.value
+						- $ b.value + d.value
+					end
+				else
+					@prettyFrac
+						- $ a.value + c.value
+						- $ b.value
+					end
+				end
+				id: $a.value-$b.value-$c.value-$d.value-$opp-$switch
+			end
+		end
+	end
+end
+
+/*
+Generate a multiplication between two fractions $ParamSet(FactNumber2Coprimes), capped by the simplification factor between $Param(Number, minK, empty) and $Param(Number, maxK, empty) when set.$newline
+Use flag $code(\0?integer) to generate a multiplication between a integer and a fraction.$newline
+Use flag $code(\0?percentage) to rewrite one fraction as $formula(a%).$newline
+Use flag $code(\0?noSimplification) to prevent simplification.
+*/
+ref mulRationnal: macro(minP: $empty, maxP: $empty, maxE: $empty, minN:, maxN:, minK:, maxK:, ?percentage, ?integer, ?noSimplification)
+	@QuestionFactory
+		parameters:do
+			if integer
+				- $ FactNumber(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN)
+			else
+				- $ FactNumber2Coprimes(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN)
+			end
+			- $ FactNumber2Coprimes(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN, force: (percentage and 100))
+		end
+		hyperParameters: do
+			- $Range(0, 100)
+		end
+		get: macro(ab, cd, switch)
+			let a, b = if integer
+				$Table($ab, $FactNumberCls.fromNumber(1))
+			else
+				$ab
+			end
+			let d, c = $cd
+
+			if switch % 2 == 0
+				set a, b, c, d = ($c, $d, $a, $b)
+			end
+
+			let top    = $ a.value * c.value
+			let bottom = $ b.value * d.value
+			let k = $ igcdInt(top, bottom)
+
+			// Expensive
+			if minK and k < minK or maxK and k > maxK
+				return
+			end
+
+			return @Question(calcul)
+				infos: do
+					a: $a
+					b: $b
+					c: $c
+					d: $d
+				end
+				instruction: @Node(*)
+					- @prettyFrac
+						- $a.value
+						- $b.value
+					end
+					- if percentage and d.value == 100
+						$c.value \\%
+					else
+						@prettyFrac
+							- $c.value
+							- $d.value
+						end
+					end
+				end
+				steps: do
+					- @Node(/)
+						- @Node(*)
+							- $a.value
+							- $c.value
+						end
+						- @Node(*)
+							- $b.value
+							- $d.value
+						end
+					end
+				end
+				beforeSimplification: @Node(/)
+					- $top
+					- $bottom
+				end
+				simplification: if noSimplification
+					1
+				else
+					$k
+				end
+				solution: if noSimplification
+					@Node(/)
+						- $top
+						- $bottom
+					end
+				else
+					@prettyFrac
+						- $ top / k
+						- $ bottom / k
+					end
+				end
+				usualTrap: if d.value != 1
+					@prettyFrac
+						- $ a.value*b.value
+						- $ c.value
+					end
+				elseif c.value != 1
+					@prettyFrac
+						- $ a.value*b.value
+						- $ d.value
+					end
+				else
+					@prettyFrac
+						- $ a.value*b.value
+						- $ (d.value+1)
+					end
+				end
+				id: $a.value-$b.value-$c.value-$d.value-$switch
+			end
+		end
+	end
+end
+
+/*
+Convert a $ParamSet(mulRationnal) to a division.
+*/
+divRationnal: macro(...args)
+	@QuestionFactory
+		parameters: do
+			- $ mulRationnal(...args)
+		end
+		get: macro(calc)
+			return @Question(calcul)
+				...calc
+				instruction: @Node(-:)
+					- @Node(/)
+						- $calc.infos.a.value
+						- $calc.infos.b.value
+					end
+					- @Node(/)
+						- $calc.infos.d.value
+						- $calc.infos.c.value
+					end
+				end
+				steps: do
+					- $calc.instruction
+					...calc.steps
+				end
+				usualTrap: if calc.infos.b.value != calc.infos.c.value
+					@prettyFrac
+						- $ calc.infos.a.value*calc.infos.b.value
+						- $ calc.infos.c.value*calc.infos.d.value
+					end
+				else
+					@prettyFrac
+						- $ calc.infos.a.value*calc.infos.b.value
+						- $ calc.infos.c.value*calc.infos.d.value + 1
+					end
+				end
+			end
+		end
+	end
+end

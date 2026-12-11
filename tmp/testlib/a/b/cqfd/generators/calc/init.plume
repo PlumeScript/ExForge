@@ -1,0 +1,41 @@
+/*
+This file is part of CQFD - A Plume🪶 exercice generator
+
+Copyright © Erwan Barbedor
+Licensed under the MIT License — see LICENSE for details.
+*/
+
+...import(./holes)
+...import(./addsub)
+...import(./muldiv)
+...import(./pow)
+...import(./sqrt)
+...import(./rationnals)
+...import(./problem)
+...import(./compose)
+
+commondoc: raw[
+@InfosList
+	- $code(compute) is a rough estimation of the time difficulty for a student to do the compute.$newline Can be set by $code(compute), $code(minCompute), $code(maxCompute).
+	- $code(\0?fullSign) is used to show $formula((+5)+(-3)) instead of $formula(5+(-3))
+end
+]end
+
+/*
+The situations' contexts, grouped by file, one key per situation. $code(all) is the flat mix of the contexts of each group.
+*/
+situations: for file in os.Path("./situations").getChildren()
+	let all
+	if file.getExtension() == "plume"
+		let imp = $file.import()
+		$(file.getStem()): for k, v in items(imp)
+			$k: $v
+			if all
+				set all += $v
+			else
+				set all = $v
+			end
+			all: $all
+		end
+	end
+end

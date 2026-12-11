@@ -1,0 +1,263 @@
+/*
+This file is part of CQFD - A Plume🪶 exercice generator
+
+Copyright © Erwan Barbedor
+Licensed under the MIT License — see LICENSE for details.
+*/
+
+// A demonstration question carries structured data instead of a ready-made
+// `instruction` string:
+//   - premise    the opening sentence ("Soit ABC un triangle rectangle en A")
+//   - hypotheses the given values, a list of (name:, value:, type:) tables,
+//                already shuffled by the generator (an angle name gets its
+//                \widehat, rendered with the tex processor like the solution)
+//   - target     the sought value, a (name:, type:, value:) table (value is
+//                the exact answer, used for the rounding note)
+//   - note       optional free text that replaces the default "Déterminer…"
+//                sentence (used by the formula-writing variant)
+//   - unit/approx/steps as before
+// The renderer rebuilds the instruction from these fields.
+
+let pages = $import(pages)
+let html = $import(html)
+let renderEqn, makeApprox from $import(./utils)
+let s from $import(../../core/utils/expression)
+
+let m = macro(x) $pages.formula($x, processor: ascii)
+
+// The unit suffix of a type: the length unit for a length, the degree sign
+// for an angle.
+macro typeSuffix(type, unit)
+	if type == "angle"
+		°
+	else
+		$unit
+	end
+end
+
+// One hypothesis rendered as a math node: an angle as \widehat{name} =
+// value° (tex processor, like the solution lines), a length as
+// name = value unit (asciimath).
+macro hypNode(h, unit)
+	if h.type == "angle"
+		$pages.formula(\\widehat{$h.name}=$(String(h.value))°, processor: tex)
+	else
+		$m($h.name=$(String(h.value))$(typeSuffix(h.type, unit)))
+	end
+end
+
+// Join the (already shuffled) hypotheses, separated by " et " (a comma
+// before the last one for more than two).
+macro joinHyps(hys, unit)
+	let n = $ len(hys)
+	if n == 1
+		$(hypNode(hys[1], unit))
+	elseif n == 2
+		$(hypNode(hys[1], unit))\set\s$(hypNode(hys[2], unit))
+	else
+		for i in seq(n)
+			$(hypNode(hys[i], unit))
+			if i < n
+				if i == n-1
+					\set\s
+				else
+					,\s
+				end
+			end
+		end
+	end
+end
+
+// The verb phrase introduced before the sought value.
+macro targetPhrase(type)
+	if type == "angle"
+		la mesure de l'angle
+	else
+		la longueur
+	end
+end
+
+// The sought value name rendered: an angle gets its \widehat (tex
+// processor, like the solution lines), a length stays plain.
+macro targetNode(name, type)
+	if type == "angle"
+		$pages.formula(\\widehat{$name}, processor: tex)
+	else
+		$m($name)
+	end
+end
+
+// The "tronquée au …" note, moved here from the geoprob generator: it is
+// shown only when the exact answer is not already exact at the requested
+// precision.
+macro approxInstruction(value, approx, unit)
+	if approx
+		let sx = $ s(value).value()
+		let ax = $ (sx*10^approx).floor()/10^approx
+		if sx != ax
+			tronquée\s
+			if approx == 0
+				if unit and unit != " "
+					au $(m(unit))
+				else
+					à l'unité
+				end
+			else
+				if approx == 1
+					au dixième
+				elseif approx == 2
+					au centième
+				elseif approx == 3
+					au milième
+				end
+				if unit and unit != " "
+					\sde $(m(unit))
+				end
+			end
+		end
+	end
+end
+
+// The content of one line of an equation in its short form, same layout as
+// `renderEqn`: `l = r`, with the last line's decorations (approx, unit,
+// "sou" line) when `idx` is the last line.
+ref shortEqnCell: macro(eqns, idx, question)
+	let line = $eqns[idx]
+	let last = $ idx == len(eqns)
+	let unit = $question.unit?
+	let approx = $question.approx?
+	$ String(line.l)
+	=
+	$ String(line.r)
+	if last and approx
+		$ makeApprox(line.r, approx)
+	end
+	if last and unit
+		\\text{$unit}
+	end
+	if line.r2?
+		\\text{\sou\s}
+		$ String(line.l)
+		=
+		$ String(line.r2)
+	end
+end
+
+// The lines of a sentence, joined with spaces (short form).
+macro joinShortSentence(step)
+	@plume.Table.join(sep: $( " "))
+		for s in step
+			- $s
+		end
+	end
+end
+
+// The short solution as a single compact table: the pages flow wraps inline
+// runs in <p> elements (16px margins), so a standalone table per equation
+// added ~16px of vertical space around each one — one table for the whole
+// solution (no vertical margins, 4px td padding) keeps the sentence and
+// equation lines close together. Sentence steps are plain rows, eqn steps are
+// their lines — first line, a "[...]" and last line when the equation has
+// more than 3 lines.
+ref shortSolutionTable: macro(question)
+	let rows = $Table()
+	for step in question.steps
+		if step.type == "sentence"
+			let rowText = $empty
+			if step.short?
+				set rowText = do
+					text: $step.short
+				end
+			else
+				set rowText = do
+					text: $(joinShortSentence(step))
+				end
+			end
+			run $ Table.append(rows, rowText)
+		else
+			if len(step) > 3
+				let rowFirst = do
+					eqns: $step
+					line: 1
+				end
+				run $ Table.append(rows, rowFirst)
+				let rowDots = do
+					dots: 1
+				end
+				run $ Table.append(rows, rowDots)
+				let rowLast = do
+					eqns: $step
+					line: $(len(step))
+				end
+				run $ Table.append(rows, rowLast)
+			else
+				for i in seq(len(step))
+					let rowLine = do
+						eqns: $step
+						line: $(i)
+					end
+					run $ Table.append(rows, rowLine)
+				end
+			end
+		end
+	end
+	@html.Table(class: $( "pages--math--eqnalign" ), style: $( "margin-top: 0; margin-bottom: 0" ))
+		for r in rows
+			@html.Tr
+				if r.text?
+					@html.Td
+						$r.text
+					end
+				elseif r.dots?
+					@html.Td
+						- $ pages.formula("[...]", processor: $( "tex" ), ?display, ?inlineDisplay)
+					end
+				else
+					@html.Td(style: $(r.line == len(r.eqns) and "border: 1px solid black"))
+						- $ pages.formula(shortEqnCell(r.eqns, r.line, question), processor: $( "tex" ), ?display, ?inlineDisplay)
+					end
+				end
+			end
+		end
+	end
+end
+
+demonstration: do
+	instruction: macro(question)
+		$question.premise
+		if len(question.hypotheses) > 0
+			\savec $(joinHyps(question.hypotheses, question.unit?))
+		end
+		.\s
+		if question.note?
+			$question.note
+		else
+			Déterminer $(targetPhrase(question.target.type)) $(targetNode(question.target.name, question.target.type))
+			if question.target.type == "angle"
+				.
+			else
+				\s$(approxInstruction(question.target.value, question.approx?, question.unit?)).
+			end
+		end
+	end
+	solution: macro(question)
+		for step in question.steps
+			if step.type == "sentence"
+				@plume.Table.join(sep: $pages.newline)
+					for s in step
+						- $s
+					end
+				end
+			else
+				$ renderEqn(step, unit: question.unit?, approx: question.approx?)
+			end
+		end
+	end
+	// The short solution: a single compact centered table (see
+	// shortSolutionTable) — sentences on one line (spaces instead of
+	// newlines), equations reduced to their first line, a "[...]" and their
+	// last line when more than 3 lines.
+	solutionShort: macro(question)
+		$ shortSolutionTable(question)
+	end
+end

@@ -1,0 +1,270 @@
+/*
+This file is part of CQFD - A Plume🪶 exercice generator
+
+Copyright © Erwan Barbedor
+Licensed under the MIT License — see LICENSE for details.
+*/
+
+let Question from $import(../../core/cls/question)
+let QuestionFactory from $import(../../core/cls/questionFactory)
+let Node, computeTreeValue from $import(../../core/utils/tree)
+let Choice from $import(../../core/parameters/set)
+let Range, Decimal from $import(../../core/parameters/range)
+let DecimalRepresentation, getCompute from $import(./utils)
+
+/*
+Generate a power of a $ParamSet(Decimal), capped by $Param(Number, compute, empty).$newline
+Exponent may be between $Param(Number, minExponent, 0) and $Param(Number, maxExponent, 10).$newline
+Support $code(\0?negativeExponent). (deprecated options: minExposant, maxExposant, \0?negativeExposant — the current names win when both are set)$newline
+*/
+ref powN2: macro(Number minIndex:0, Number maxIndex:0, Number minFigures: 1, Number maxFigures: 1, figures:, Number minCompute: 0,Number  maxCompute: 10, compute:, minExposant: $empty, maxExposant: $empty, minExponent: $empty, maxExponent: $empty, ?negativeExposant, ?negativeExponent)
+	// deprecated options: minExposant/maxExposant/?negativeExposant. Use minExponent/maxExponent/?negativeExponent
+	// $empty defaults (no Number validator: it rejects empty): 0 is a legitimate
+	// exponent and 0 is truthy in plume, so a boolean `or` cannot distinguish
+	// "not passed" from an explicit 0
+	if minExposant != empty and minExponent == empty
+		set minExponent = $minExposant
+	end
+	if maxExposant != empty and maxExponent == empty
+		set maxExponent = $maxExposant
+	end
+	if minExponent == empty
+		set minExponent = 0
+	end
+	if maxExponent == empty
+		set maxExponent = 10
+	end
+	set negativeExponent = $ negativeExponent or negativeExposant
+	if figures
+		set minFigures = $figures
+		set maxFigures = $figures
+	end
+	if compute
+		set minCompute = $compute
+		set maxCompute = $compute
+	end
+
+	@QuestionFactory
+		parameters: do
+			- $ Decimal(minFigures, maxFigures, minIndex, maxIndex)
+			- $ Range(minExponent, maxExponent)
+		end
+		validate: macro(x, y)
+			if not minCompute and not maxCompute
+				return $true
+			end
+
+			if negativeExponent
+				if x != 1 and x != 2 and x!= 4 and x!= 5 and x!= 8 and x!= 10 and x!= 16 and x!= 20
+					return $false
+				end
+			end
+
+			let const realCompute = if negativeExponent
+				$ getCompute.pow(x, -y)
+			else
+				$ getCompute.pow(x, y)
+			end
+
+			return $ (not minCompute or minCompute <= realCompute) and (not maxCompute or maxCompute >= realCompute)
+		end
+		get: macro(x, y)
+			@Question(calcul)
+				instruction: if negativeExponent
+					$Node(^, $x, $Node(-, $y))
+				else
+					$Node(^, $x, $y)
+				end
+				ref solution: if negativeExponent
+					$(x^(-y))
+				else
+					$(x^y)
+				end
+				steps: do
+					let mul = $x
+					let absy = if y>=0
+						$y
+					else
+						$ -y
+					end
+					if absy>0
+						for i in seq(absy-1)
+							set mul = $Node(*, $x, $mul)
+						end
+
+						if negativeExponent
+							- $Node(/, 1, $Node(^, $x, $absy))
+							- $Node(/, 1, $mul)
+							- $Node(/, 1, $(x^absy))
+						else
+							- $mul
+						end
+					end
+				end
+				id: if negativeExponent
+					$x^(-$y)
+				else
+					$x^$y
+				end
+				compute: if negativeExponent
+					$ getCompute.pow(x, -y)
+				else
+					$ getCompute.pow(x, y)
+				end
+				usualTrap: if y != 1 and x != 0 and (x != 2 or y!=2)
+					$ x*y
+				else
+					$ - x*y
+				end
+			end
+		end
+	end
+end
+
+/*
+Convert a $ParamSet(powN2) to a power with a negative base.
+*/
+powZ2: macro(?fullSign, ...args)
+	// fullSign\: no double sign in power rendering, kept for API uniformity
+	@QuestionFactory
+		parameters: $Table($powN2(...args))
+		get: macro(calc)
+			let x = $calc.instruction.children[1]
+			let y = $calc.instruction.children[2]
+			if type(y) == "table" and y.label == "-"
+				set y = $ -1 * y.children[1]
+			end
+			@Question(calcul)
+				instruction: $ Node("^", Node("-", x), y)
+				solution: $((-x)^y)
+				id: -$x^$y
+				compute: $calc.compute
+				steps: do
+					let mul = $Node(-, $x)
+					let absy = if y>0
+						$y
+					else
+						$ -y
+					end
+					for i in seq(absy-1)
+						set mul = $Node(*, $Node(-, $x), $mul)
+					end
+
+					if args.negativeExponent? or args.negativeExposant?
+						- $Node(/, 1, $Node(^, $Node(-, $x), $absy))
+						- $Node(/, 1, $mul)
+						- $Node(/, 1, $((-x)^absy))
+					else
+						- $mul
+					end
+				end
+				
+				usualTrap: if x != 0
+					$ -((-x)^y)
+				else
+					$calc.usualTrap
+				end
+			end
+		end
+	end
+end
+
+/*
+Generate a division between two powers of the same base.$newline
+Flag $code(\0?frac) to print it as a fraction.$newline
+Support $code(\0?negativeExponent). (deprecated: \0?negativeExposant)
+*/
+powDivN2: macro(minDelta:1, maxDelta: 10, ?frac, ?negativeExposant, ?negativeExponent, ...args)
+	// deprecated option: ?negativeExposant. Use ?negativeExponent
+	set negativeExponent = $ negativeExponent or negativeExposant
+	@QuestionFactory
+		parameters: do
+			- $ powN2(negativeExponent: negativeExponent, ...args)
+			- $ Range(minDelta, maxDelta)
+		end
+
+		get: macro(calc, delta)
+			let opp = if frac
+				/
+			else
+				\0-:
+			end
+
+
+			let x = $calc.instruction.children[1]
+			// numeric exponent: with ?negativeExponent, children[2] is the
+			// Node(-, y) table, computeTreeValue turns it into -y (like powPowN2)
+			let y = $ computeTreeValue(calc.instruction.children[2])
+
+			@Question(calcul)
+				instruction: @Node($opp)
+					if negativeExponent
+						- @Node(^)
+							- $x
+							- $delta
+						end
+						- @Node(^)
+							- $x
+							- $(-y + delta)
+						end
+					else
+						- @Node(^)
+							- $x
+							- $(y+delta)
+						end
+						- @Node(^)
+							- $x
+							- $delta
+						end
+						
+					end
+				end
+				solution: $calc.solution
+				id: $delta-$calc.id-direction
+				compute: $calc.compute
+				usualTrap: if y%2 == 0
+					$ - calc.solution
+				else
+					$ (-x)^y
+				end
+			end
+		end
+	end
+end
+
+/*
+Rewrite a $code(powN2) as a power of a power $formula((x^{d})^{y/d}, ?inlineDisplay), when the exponent is composite.
+*/
+powPowN2: macro(...args)
+	@QuestionFactory
+		parameters: do
+			- $ powN2(...args)
+		end
+		get: macro(calc)
+			let d
+			let x = $calc.instruction.children[1]
+			let y = $ computeTreeValue(calc.instruction.children[2])
+			let absy = if y>0
+				$y
+			else
+				$ -y
+			end
+			for i in seq(2, absy-1)
+				if y%i==0
+					set d = $i
+					break
+				end
+			end
+			if not d
+				return
+			end
+
+			return @Question(calcul)
+				instruction: $Node(^, $Node(^, $x, $d), $(y/d))
+				solution: $calc.solution
+				id: $x^$d^$(y/d)
+				compute: $calc.compute
+			end
+		end
+	end
+end

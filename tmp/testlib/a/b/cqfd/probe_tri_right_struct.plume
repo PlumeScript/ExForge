@@ -1,0 +1,52 @@
+// Probe structure — TriangleChaslesFirst/Last ?right (NE PAS commiter, cf. RULE)
+// Pièges: $q.render("…") en atome garde les guillemets; les arguments de macro
+// plume semblent évalués paresseusement (concat d'une table) → tout en inline.
+use cqfd
+
+let TC1 = $generator.geoprob.TriangleChaslesFirst
+let TC2 = $generator.geoprob.TriangleChaslesLast
+
+run $ print("PHASE-sweeps")
+let F1P = $TC1()
+let F1R = $TC1(right: 1)
+let F2P = $TC2()
+let F2R = $TC2(right: 1)
+for n in seq(10)
+	let nn = $n
+	let q1 = $F1R.getUntilValid($(n)).result
+	if not q1 or not q1.premise.contains("un triangle rectangle en") or not q1.id.contains("-right") or len(q1.hypotheses) != 2 or q1.target.type != "length" or len(q1.steps) != 2
+		run $ print("FAIL: TC1-right n=" .. String(nn))
+	end
+	let q2 = $F1P.getUntilValid($(n)).result
+	if not q2 or q2.premise.contains("rectangle") or q2.id.contains("-right") or len(q2.hypotheses) != 2 or q2.target.type != "length" or len(q2.steps) != 2
+		run $ print("FAIL: TC1-plain n=" .. String(nn))
+	end
+	let q3 = $F2R.getUntilValid($(n)).result
+	if not q3 or not q3.premise.contains("un triangle rectangle en") or not q3.id.contains("-right") or len(q3.hypotheses) != 2 or q3.target.type != "length" or len(q3.steps) != 2
+		run $ print("FAIL: TC2-right n=" .. String(nn))
+	end
+	let q4 = $F2P.getUntilValid($(n)).result
+	if not q4 or q4.premise.contains("rectangle") or q4.id.contains("-right") or len(q4.hypotheses) != 2 or q4.target.type != "length" or len(q4.steps) != 2
+		run $ print("FAIL: TC2-plain n=" .. String(nn))
+	end
+end
+
+run $ print("PHASE-variants")
+let v1 = $TC1(right: 1, easy: 1).getUntilValid(0).result
+if not v1 or not v1.premise.contains("un triangle rectangle en") or not v1.id.contains("-right")
+	run $ print("FAIL: TC1-right-easy")
+end
+let v2 = $TC2(right: 1, medium: 1).getUntilValid(0).result
+if not v2 or not v2.premise.contains("un triangle rectangle en") or not v2.id.contains("-right")
+	run $ print("FAIL: TC2-right-medium")
+end
+let v3 = $TC1(right: 1, unit: cm).getUntilValid(0).result
+if not v3 or not v3.premise.contains("un triangle rectangle en") or not v3.id.contains("-right")
+	run $ print("FAIL: TC1-right-cm")
+end
+let v4 = $TC2(unit: cm).getUntilValid(0).result
+if not v4 or v4.premise.contains("rectangle") or v4.id.contains("-right")
+	run $ print("FAIL: TC2-plain-cm")
+end
+
+run $ print("STRUCT-DONE")

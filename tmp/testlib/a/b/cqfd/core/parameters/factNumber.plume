@@ -1,0 +1,512 @@
+/*
+This file is part of CQFD - A Plume🪶 exercice generator
+
+Copyright © Erwan Barbedor
+Licensed under the MIT License — see LICENSE for details.
+*/
+
+let QuestionFactory from $import(../cls/questionfactory)
+let Parameter from $import(../cls/parameter)
+let Choice from $import(./set)
+let Range from $import(./range)
+let FactNumberCls, primes, extendPrimes from $import(../utils/factNumber)
+
+// ---------------------------------------------------------------------------
+// Helpers (not exported, not documented)
+//
+// The number domain is built BY CONSTRUCTION: [minN, maxN] is the draw space,
+// not a filter over a valuation grid. When minP/maxP/maxE are empty the
+// domain is the complete range (a plain Range, no list); else it is the list
+// of the smooth numbers of [minN, maxN] over the allowed primes.
+// ---------------------------------------------------------------------------
+
+macro gcdNumber(a, b)
+	while b != 0
+		let t = $ a % b
+		set a, b = ($b, $t)
+	end
+	return $a
+end
+
+// The numbers of [minN, maxN] whose prime factors are among the primes from
+// the minP-th to the maxP-th, with no exponent greater than maxE, sorted.
+// Empty minP means 1; empty maxP means every prime <= maxN; empty maxE means
+// no explicit cap (the m <= maxN bound stops the exponents).
+// Raise if no number satisfies the constraints.
+macro buildNumberList(minP, maxP, maxE, minN, maxN)
+	if minN > maxN
+		raise minN (`$minN`) must be less than or equal to maxN (`$maxN`).
+	end
+	if not minP
+		set minP = 1
+	end
+	if not maxP
+		run $ extendPrimes(maxN)
+		let i = 1
+		while primes[i + 1]? and primes[i + 1]? <= maxN
+			set i += 1
+		end
+		set maxP = $i
+	end
+	if minP > maxP
+		raise The first prime index (`$minP`) cannot be greater than the last one (`$maxP`).
+	end
+	if not maxE
+		set maxE = 100
+	end
+	let L = $Table(1)
+	let i = $minP
+	while i <= maxP
+		let p = $primes[i]
+		let cur = $Table()
+		for v in L
+			let m = $v
+			for e in seq(0, maxE)
+				if m > maxN
+					break
+				end
+				run $ Table.append(cur, m)
+				set m = $ m * p
+			end
+		end
+		set L = $cur
+		set i += 1
+	end
+	let out = $Table()
+	for v in L
+		if v >= minN
+			run $ Table.append(out, v)
+		end
+	end
+	run $ Table.sort(out)
+	if len(out) == 0
+		raise do
+			No number in [$minN, $maxN] using primes from the $minP-th to the $maxP-th with exponents at most $maxE.
+		end
+	end
+	return $out
+end
+
+// A Parameter over the number domain: the complete range [minN, maxN] when
+// minP/maxP/maxE are empty, else the smooth list of buildNumberList.
+// get(i) returns a number, i in 0..size-1.
+macro domainParameter(minP, maxP, maxE, minN, maxN)
+	if not minP and not maxP and not maxE
+		$ Range(minN, maxN)
+	else
+		let L = $ buildNumberList(minP, maxP, maxE, minN, maxN)
+		@Parameter
+			type: integer
+			size: $ len(L)
+			get: macro(i)
+				$L[i + 1]
+			end
+		end
+	end
+end
+
+// A candidate b sharing a factor with force, b in [minN, maxN], b a multiple
+// of the prime p (p a factor of force), not a multiple relation with force.
+macro sharedFactorCandidate(p, force, minN, maxN)
+	let b = $ Number.floor((minN + p - 1) / p) * p
+	while b <= maxN
+		if force % b != 0 and b % force != 0
+			return $true
+		end
+		set b = $ b + p
+	end
+	return $false
+end
+
+// Check at creation that the pair domain of kind
+// "sameDenominator" | "coprime" | "multiple" | "shared" is not empty, and
+// raise a precise message when it is (fail fast, before any draw).
+macro pairFeasible(kind, minP, maxP, maxE, minN, maxN, force, minK, maxK)
+	if kind == "sameDenominator"
+		// A single value of the domain: the domain itself is checked elsewhere.
+		return $true
+	end
+	let complete = $(not minP and not maxP and not maxE)
+	if complete
+		if kind == "multiple"
+			let bound = if force
+				$ force * minK
+			else
+				$ minN * minK
+			end
+			if bound > maxN
+				raise do
+					No multiple pair in [$minN, $maxN]\: the smallest product ($bound) exceeds maxN.
+				end
+			end
+			return $true
+		end
+		if kind == "coprime"
+			if not force
+				if maxN < minN + 1
+					raise do
+						No two distinct coprime numbers in [$minN, $maxN].
+					end
+				end
+				return $true
+			end
+			// A window of force+1 consecutive integers always contains one
+			// number coprime to force, so the scan below is complete.
+			let b = $minN
+			let top = $ minN + force + 1
+			if top > maxN
+				set top = $maxN
+			end
+			let found = false
+			while b <= top and not found
+				if b != force and gcdNumber(b, force) == 1
+					set found = true
+				end
+				set b += 1
+			end
+			if not found
+				raise do
+					No number coprime to the forced value $force in [$minN, $maxN].
+				end
+			end
+			return $true
+		end
+		// shared
+		if force
+			run $ extendPrimes(force)
+			let f = $force
+			let i = 1
+			let found = false
+			while f > 1 and not found
+				let p = $primes[i]
+				if p * p > f
+					if sharedFactorCandidate(f, force, minN, maxN)
+						set found = true
+					end
+					set f = 1
+				elseif f % p == 0
+					while f % p == 0
+						set f = $ f / p
+					end
+					if sharedFactorCandidate(p, force, minN, maxN)
+						set found = true
+					end
+				end
+				set i += 1
+			end
+			if not found
+				raise do
+					No number in [$minN, $maxN] sharing a factor with the forced value $force without being a multiple of it.
+				end
+			end
+			return $true
+		end
+		// The pair (2m, 3m) has the shared factor m and is never a multiple
+		// pair: it exists iff max(2, ceil(minN/2)) <= floor(maxN/3).
+		let m0 = $ Number.floor((minN + 1) / 2)
+		if m0 < 2
+			set m0 = 2
+		end
+		if m0 > Number.floor(maxN / 3)
+			raise do
+				No pair with a shared factor in [$minN, $maxN] (the smallest pair is (4, 6)).
+			end
+		end
+		return $true
+	end
+	// Constrained domain: brute force over the smooth list (small by design).
+	let L = $ buildNumberList(minP, maxP, maxE, minN, maxN)
+	let n = $ len(L)
+	if kind == "multiple"
+		if force
+			if force * minK > maxN
+				raise do
+					No multiple pair\: the forced value $force times minK ($minK) exceeds maxN ($maxN).
+				end
+			end
+			return $true
+		end
+		if L[1] * minK > maxN
+			let prod = $ L[1] * minK
+			raise do
+				No multiple pair in [$minN, $maxN]\: the smallest product ($prod) exceeds maxN.
+			end
+		end
+		return $true
+	end
+	if force
+		// a is fixed to force: scan b in the list.
+		let found = false
+		let j = 1
+		while j <= n and not found
+			let b = $L[j]
+			if kind == "coprime"
+				if b != force and gcdNumber(force, b) == 1
+					set found = true
+				end
+			else
+				if gcdNumber(force, b) > 1 and force % b != 0 and b % force != 0
+					set found = true
+				end
+			end
+			set j += 1
+		end
+		if not found
+			raise do
+				No partner for the forced value $force in [$minN, $maxN].
+			end
+		end
+		return $true
+	end
+	let found = false
+	let i = 1
+	while i <= n and not found
+		let a = $L[i]
+		let j = i + 1
+		while j <= n and not found
+			let b = $L[j]
+			if kind == "coprime"
+				if gcdNumber(a, b) == 1
+					set found = true
+				end
+			else
+				if gcdNumber(a, b) > 1 and a % b != 0 and b % a != 0
+					set found = true
+				end
+			end
+			set j += 1
+		end
+		set i += 1
+	end
+	if not found
+		raise do
+			No valid pair in [$minN, $maxN] using primes from the $minP-th to the $maxP-th.
+		end
+	end
+	return $true
+end
+
+/*
+Generate a number in $code([minN\, maxN]) — every draw stays in the range by construction.$newline
+When $code(minP), $code(maxP) and $code(maxE) are empty (the default), every integer of the range is a possible draw; else only the products of the primes from the $code(minP)-th to the $code(maxP)-th, with exponents at most $code(maxE).
+@InfosList
+	- Between $Param(Number, minN, 2) and $Param(Number, maxN, 1000)
+	- Using primes between the $Param(Number, minP, empty)-th and the $Param(Number, maxP, empty)-th
+	- Without valuation greater than $Param(Number, maxE, empty)
+end
+*/
+ref FactNumber: macro(minP: $empty, maxP: $empty, maxE: $empty, minN: 2, maxN: 1000)
+	@QuestionFactory
+		parameters: do
+			- $ domainParameter(minP, maxP, maxE, minN, maxN)
+		end
+		get: macro(n)
+			$ FactNumberCls.fromNumber(n)
+		end
+	end
+end
+
+/*
+Generate two numbers $code(a) and $code(b), where one is a multiple of the other, in $code([minN\, maxN]) — every draw stays in the range by construction.$newline
+$code(b = a * k) with $code(k) between $Param(Number, minK, 2) and $Param(Number, maxK, 10).$newline
+The prime and exponent parameters $code(minP), $code(maxP), $code(maxE) work as in $code(FactNumber) (empty = every integer of the range).
+Value of $code(a) can be forced with $Param(Number, force, empty).$newline
+Forced value will always be the greater.
+*/
+ref FactNumber2Multiples: macro(minP: $empty, maxP: $empty, maxE: $empty, minN: 2, maxN: 1000, minK: 2, maxK: 10, force:)
+	run $ pairFeasible("multiple", minP, maxP, maxE, minN, maxN, force, minK, maxK)
+	@QuestionFactory
+		parameters: do
+			if force
+				- $ Choice(FactNumberCls.fromNumber(force))
+			else
+				- $ domainParameter(minP, maxP, maxE, minN, maxN)
+			end
+			- $ Range(minK, maxK)
+			- $ Choice(0, 1)
+		end
+		get: macro(a, k, order)
+			if type(a) == "number"
+				set a = $ FactNumberCls.fromNumber(a)
+			end
+			let b = $ FactNumberCls.fromNumber(a.value * k)
+			if b.value > maxN
+				return
+			end
+			if order == 1
+				set a, b = ($b, $a)
+			end
+			return do
+				- $a
+				- $b
+				id: $a.id-$b.id
+			end
+		end
+	end
+end
+
+/*
+Generate two distinct numbers $code(a) and $code(b) that are coprimes, in $code([minN\, maxN]) — every draw stays in the range by construction.$newline
+The prime and exponent parameters $code(minP), $code(maxP), $code(maxE) work as in $code(FactNumber) (empty = every integer of the range).
+Value of $code(a) can be forced with $Param(Number, force, empty).
+*/
+ref FactNumber2Coprimes: macro(minP: $empty, maxP: $empty, maxE: $empty, minN: 2, maxN: 1000, force:)
+	if force and (force < minN or force > maxN)
+		raise `force` must be between `minN` and `maxN`
+	end
+	run $ pairFeasible("coprime", minP, maxP, maxE, minN, maxN, force, 2, 10)
+	@QuestionFactory
+		parameters: do
+			if force
+				- $ Choice(FactNumberCls.fromNumber(force))
+			else
+				- $ domainParameter(minP, maxP, maxE, minN, maxN)
+			end
+			- $ domainParameter(minP, maxP, maxE, minN, maxN)
+		end
+		get: macro(a, b)
+			if type(a) == "number"
+				set a = $ FactNumberCls.fromNumber(a)
+			end
+			if type(b) == "number"
+				set b = $ FactNumberCls.fromNumber(b)
+			end
+			if a.value == b.value
+				return
+			end
+			if gcdNumber(a.value, b.value) != 1
+				return
+			end
+			return do
+				- $a
+				- $b
+				id: $a.id-$b.id
+			end
+		end
+	end
+end
+
+/*
+Generate two numbers $code(a) and $code(b), in $code([minN\, maxN]), that are neither coprimes nor multiples: they share a factor and neither is a multiple of the other.$newline
+Every draw stays in the range by construction — with the complete range, the smallest drawable pair is $code((4\, 6)).$newline
+The prime and exponent parameters $code(minP), $code(maxP), $code(maxE) work as in $code(FactNumber) (empty = every integer of the range).
+Value of $code(a) can be forced with $Param(Number, force, empty).
+*/
+ref FactNumber2NoCoprimesNoMultiples: macro(minP: $empty, maxP: $empty, maxE: $empty, minN: 2, maxN: 1000, force:)
+	if force and (force < minN or force > maxN)
+		raise `force` must be between `minN` and `maxN`
+	end
+	run $ pairFeasible("shared", minP, maxP, maxE, minN, maxN, force, 2, 10)
+	@QuestionFactory
+		parameters: do
+			if force
+				- $ Choice(FactNumberCls.fromNumber(force))
+			else
+				- $ domainParameter(minP, maxP, maxE, minN, maxN)
+			end
+			- $ domainParameter(minP, maxP, maxE, minN, maxN)
+		end
+		get: macro(a, b)
+			if type(a) == "number"
+				set a = $ FactNumberCls.fromNumber(a)
+			end
+			if type(b) == "number"
+				set b = $ FactNumberCls.fromNumber(b)
+			end
+			if gcdNumber(a.value, b.value) == 1
+				return
+			end
+			if a.value % b.value == 0 or b.value % a.value == 0
+				return
+			end
+			return do
+				- $a
+				- $b
+				id: $a.id-$b.id
+			end
+		end
+	end
+end
+
+/*
+Target $formula(\\frac a b + \\frac c d) usage: generate four numbers $code(a\, b\, c\, d) where
+$glue
+@InfosList
+	- $code(a) and $code(b) are coprimes
+	- $code(c) and $code(d) are coprimes
+end
+$glue
+Use the same parameters as $code(FactNumber)\: $code(minP), $code(maxP) and $code(maxE) are optional (empty = every integer of the range) and $code(minN) defaults to 1, plus some flags:
+$glue
+@InfosList
+	- $code(\0?multiple) (exclusive with coprime)\: $code(b) and $code(d) will be multiples.
+	- $code(\0?coprime) (exclusive with multiple)\: $code(b) and $code(d) will be coprimes.
+	- $code(\0?sameDenominator)\: $code(b) and $code(d) will be equal.
+	- $code(\0?noSameNumerator)\: $code(a) and $code(c) will be different.
+end
+$glue
+$Param(Number, forceb, empty) will set the value of $code(b).
+*/
+ref FactNumber4: macro(minP: $empty, maxP: $empty, maxE: $empty, minN: 1, maxN: 1000, minK: 2, maxK: 10, forceb:, ?multiple, ?coprime, ?sameDenominator, ?noSameNumerator)
+	if multiple and coprime
+		raise These flags are mutually exclusive
+	end
+	if forceb and (forceb < minN or forceb > maxN)
+		raise `forceb` must be between `minN` and `maxN`
+	end
+	let kind = if coprime
+		coprime
+	elseif multiple
+		multiple
+	elseif sameDenominator
+		sameDenominator
+	else
+		shared
+	end
+	run $ pairFeasible(kind, minP, maxP, maxE, minN, maxN, forceb, minK, maxK)
+	let dom = $ domainParameter(minP, maxP, maxE, minN, maxN)
+	@QuestionFactory
+		parameters: do
+			if coprime
+				- $ FactNumber2Coprimes(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN, force: forceb)
+			elseif multiple
+				- $ FactNumber2Multiples(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN, minK: minK, maxK: maxK, force: forceb)
+			elseif sameDenominator
+				- $dom
+			else
+				- $ FactNumber2NoCoprimesNoMultiples(minP: minP, maxP: maxP, maxE: maxE, minN: minN, maxN: maxN, force: forceb)
+			end
+			- $dom
+			- $dom
+		end
+		get: macro(base, a, c)
+			let b, d = if sameDenominator
+				($base, $base)
+			else
+				...base
+			end
+			if type(b) != "number"
+				set b = $b.value
+			end
+			if type(d) != "number"
+				set d = $d.value
+			end
+			if a == b or c == d
+				return
+			end
+			if gcdNumber(a, b) != 1 or gcdNumber(c, d) != 1
+				return
+			end
+			if noSameNumerator and a == c
+				return
+			end
+			return do
+				- $ FactNumberCls.fromNumber(a)
+				- $ FactNumberCls.fromNumber(b)
+				- $ FactNumberCls.fromNumber(c)
+				- $ FactNumberCls.fromNumber(d)
+				id: $a/$b - $c/$d
+			end
+		end
+	end
+end

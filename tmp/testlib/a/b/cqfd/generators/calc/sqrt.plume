@@ -1,0 +1,182 @@
+/*
+This file is part of CQFD - A Plume🪶 exercice generator
+
+Copyright © Erwan Barbedor
+Licensed under the MIT License — see LICENSE for details.
+*/
+
+let Question from $import(../../core/cls/question)
+let QuestionFactory from $import(../../core/cls/questionFactory)
+let Node from $import(../../core/utils/tree)
+let Choice from $import(../../core/parameters/set)
+let Decimal from $import(../../core/parameters/range)
+let getCompute from $import(./utils)
+
+macro clamp(x)
+	if x < 10^-10 and x > -(10^-10)
+		0
+	else
+		$x
+	end
+end
+
+/*
+Generate a square root of a perfect square $ParamSet(Decimal), capped by $Param(Number, compute, empty).
+*/
+sqrtN: macro(Number minIndex:-3, Number maxIndex:0, Number minFigures: 2, Number maxFigures: 3, figures:, minCompute:, maxCompute:, compute:)
+	if figures
+		set minFigures = $figures
+		set maxFigures = $figures
+	end
+	if compute
+		set minCompute = $compute
+		set maxCompute = $compute
+	end
+
+	set minFigures = $ (minFigures / 2).floor()
+	set maxFigures = $ (maxFigures / 2).floor()
+
+	@QuestionFactory
+		parameters: do
+			- $ Decimal(minFigures, maxFigures, minIndex, maxIndex)
+		end
+		get: macro(x)
+			let const realCompute = $ getCompute.sqrt(x^2)
+
+			if (minCompute and minCompute > realCompute) or (maxCompute and maxCompute < realCompute)
+				return
+			end
+
+			return @Question(calcul)
+				instruction: @Node(sqrt)
+					- $(x^2)
+				end
+				solution: $x
+				id: sqrt($(x^2))
+				square: $x
+				compute: $realCompute
+				usualTrap: if x.abs() != 2
+					$(x^2/2)
+				else
+					$ x-1
+				end
+			end
+		end
+	end
+end
+
+/*
+Generate a square root of a negative $ParamSet(Decimal), which is not defined.
+*/
+sqrtC: macro(Number minIndex:-3, Number maxIndex:0, Number minFigures: 2, Number maxFigures: 3, figures:)
+	if figures
+		set minFigures = $figures
+		set maxFigures = $figures
+	end
+
+	set minFigures /= 2
+	set maxFigures /= 2
+
+	@QuestionFactory
+		parameters: do
+			- $ Decimal(minFigures, maxFigures, minIndex, maxIndex)
+		end
+		get: macro(x)
+			@Question(calcul_notdef)
+				instruction: @Node(sqrt) @Node(-)
+					- $(x^2)
+				end
+				solution: $x
+				id: sqrt(-$(x^2))
+				usualTrap: -$x
+				square: $(-x)
+				compute: 0
+			end
+		end
+	end
+end
+
+/*
+Generate the approximation of a square root of an non-square $ParamSet(Decimal), between its floor and its ceiling.
+*/
+sqrtR: macro(Number minIndex:-3, Number maxIndex:0, Number minFigures: 2, Number maxFigures: 3, figures:, Number digit: 0)
+	if figures
+		set minFigures = $figures
+		set maxFigures = $figures
+	end
+
+	@QuestionFactory
+		parameters: do
+			- $ Decimal(minFigures, maxFigures, minIndex, maxIndex)
+		end
+		validate: macro(x)
+
+			$ clamp(x^0.5 - (x^0.5).floor())>0
+		end
+		get: macro(x)
+			@Question(approx)
+				instruction: @Node(sqrt)
+					- $x
+				end
+				solution: do
+					top:    $ (x^0.5 * 10^digit).ceil() * 10^(-digit)
+					bottom: $ (x^0.5 * 10^digit).floor() * 10^(-digit)
+				end
+				square: $x
+				id: sqrt($x)
+				compute: 0
+			end
+		end
+	end
+end
+
+/*
+Generate a square root of a square $formula(\\sqrt{x^2}= |x|) $ParamSet(Decimal).
+Support $code(\0?negative).
+*/
+sqrtEasy: macro(Number minIndex:-3, Number maxIndex:0, Number minFigures: 2, Number maxFigures: 3, figures:, ?negative)
+	if figures
+		set minFigures = $figures
+		set maxFigures = $figures
+	end
+	@QuestionFactory
+		parameters: do
+			- $ Decimal(minFigures, maxFigures, minIndex, maxIndex)
+			- $ Choice(0, 1)
+		end
+		get: macro(x, var)
+			@Question(calcul)
+				instruction: if var==1
+					@Node(sqrt) @Node(^)
+						- if negative
+								$Node(-, $x)
+						else
+							$x
+						end
+						- 2
+					end
+				else
+					@Node(^)
+						- @Node(sqrt)
+							- if negative
+								$Node(-, $x)
+							else
+								$x
+							end
+						end
+						- 2
+					end
+				end
+				solution: $x
+				id: sqrt($x^2)
+				usualTrap: if (x - 1).abs() < 10^-9
+					2
+				else
+					$Node(^, $x, 2)
+				end
+				compute: 0
+			end
+		end
+	end
+end
+

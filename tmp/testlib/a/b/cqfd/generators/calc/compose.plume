@@ -1,0 +1,152 @@
+/*
+This file is part of CQFD - A Plume🪶 exercice generator
+
+Copyright © Erwan Barbedor
+Licensed under the MIT License — see LICENSE for details.
+*/
+
+let Question from $import(../../core/cls/question)
+let QuestionFactory from $import(../../core/cls/questionFactory)
+let Node from $import(../../core/utils/tree)
+let getCompute from $import(./utils)
+
+/*
+Create an addition with $posParam(QuestionFactory, left, 1) and $posParam(QuestionFactory, right, 2), capped by $code(compute).
+*/
+composeAdd: macro(left, right, minCompute:, maxCompute:, compute:)
+	if compute
+		set minCompute = $compute
+		set maxCompute = $compute
+	end
+
+	@QuestionFactory
+		parameters: do
+			- $left
+			- $right
+		end
+		get: macro(left, right)
+			let realCompute = $ getCompute.add(left.solution, right.solution) + left.compute + right.compute
+			if (minCompute and minCompute > realCompute) or (maxCompute and maxCompute < realCompute)
+				return
+			end
+			let trap = $ (left.usualTrap? or left.solution+1) + (right.usualTrap? or right.solution+1)
+			return @Question(calcul)
+				instruction: $Node(+, $left.instruction, $right.instruction)
+				solution: $ left.solution + right.solution
+				compute: $realCompute
+				id: ($left.id)+($right.id)
+				usualTrap: if (trap - (left.solution + right.solution)).abs() < 10^-9 * (left.solution.abs() + right.solution.abs() + 1)
+					$ left.solution + right.solution + 1
+				else
+					$trap
+				end
+			end
+		end
+	end
+end
+
+/*
+Create a sub with $posParam(QuestionFactory, left, 1) and $posParam(QuestionFactory, right, 2), capped by $code(compute).
+*/
+composeSub: macro(left, right, minCompute:, maxCompute:, compute:)
+	if compute
+		set minCompute = $compute
+		set maxCompute = $compute
+	end
+
+	@QuestionFactory
+		parameters: do
+			- $left
+			- $right
+		end
+		get: macro(left, right)
+			let realCompute = $ getCompute.sub(left.solution, right.solution) + left.compute + right.compute
+			if (minCompute and minCompute > realCompute) or (maxCompute and maxCompute < realCompute)
+				return
+			end
+			let trap = $ (left.usualTrap? or left.solution+1) - (right.usualTrap? or right.solution+1)
+			return @Question(calcul)
+				instruction: $Node(-, $left.instruction, $right.instruction)
+				solution: $ left.solution - right.solution
+				compute: $realCompute
+				id: ($left.id)-($right.id)
+				usualTrap: if (trap - (left.solution - right.solution)).abs() < 10^-9 * (left.solution.abs() + right.solution.abs() + 1)
+					$ left.solution - right.solution + 1
+				else
+					$trap
+				end
+			end
+		end
+	end
+end
+
+/*
+Create a multiplication with $posParam(QuestionFactory, left, 1) and $posParam(QuestionFactory, right, 2), capped by $code(compute).
+*/
+composeMul: macro(left, right, minCompute:, maxCompute:, compute:)
+	if compute
+		set minCompute = $compute
+		set maxCompute = $compute
+	end
+
+	@QuestionFactory
+		parameters: do
+			- $left
+			- $right
+		end
+		get: macro(left, right)
+			let realCompute = $ getCompute.mul(left.solution, right.solution) + left.compute + right.compute
+			if (minCompute and minCompute > realCompute) or (maxCompute and maxCompute < realCompute)
+				return
+			end
+			let trap = $ (left.usualTrap? or left.solution+1) * (right.usualTrap? or right.solution+1)
+			return @Question(calcul)
+				instruction: $Node(*, $left.instruction, $right.instruction)
+				solution: $ left.solution * right.solution
+				compute: $realCompute
+				id: ($left.id)*($right.id)
+				usualTrap: if (trap - (left.solution * right.solution)).abs() < 10^-9 * (left.solution.abs() * right.solution.abs() + 1)
+					$ left.solution * right.solution + 1
+				else
+					$trap
+				end
+			end
+		end
+	end
+end
+
+/*
+Create a sqrt compute over $posParam(QuestionFactory, calc, 1), capped by $code(compute).
+*/
+composeSqrtN: macro(calc, minCompute:, maxCompute:, compute:)
+	if compute
+		set minCompute = $compute
+		set maxCompute = $compute
+	end
+
+	@QuestionFactory
+		parameters: do
+			- $calc
+		end
+		validate: macro(calc)
+			$ calc.solution > 0 and calc.solution^0.5 == (calc.solution^0.5).floor()
+		end
+		get: macro(calc)
+			let realCompute = $ getCompute.sqrt(calc.solution) + calc.compute
+			if (minCompute and minCompute > realCompute) or (maxCompute and maxCompute < realCompute)
+				return
+			end
+			return @Question(calcul)
+				instruction: $Node(sqrt, $calc.instruction)
+				solution: $ calc.solution^0.5
+				compute: $realCompute
+				id: sqrt($calc.id)
+				usualTrap: if (calc.solution - 4).abs() < 10^-9
+					$ calc.solution^0.5 + 1
+				else
+					$ calc.solution/2
+				end
+			end
+		end
+	end
+end

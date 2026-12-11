@@ -1,0 +1,507 @@
+/*
+This file is part of CQFD - A Plume🪶 exercice generator
+
+Copyright © Erwan Barbedor
+Licensed under the MIT License — see LICENSE for details.
+*/
+
+// TODO? generalise option as flag-value OR table, like unit
+// TODO: randomize triangle name
+
+let Question from $import(../../../core/cls/question)
+let QuestionFactory from $import(../../../core/cls/questionFactory)
+let Choice from $import(../../../core/parameters/set)
+let Range from $import(../../../core/parameters/range)
+
+let letters, newLetter from $import(../../geo/utils)
+
+let rationnalPythagoreTriplets, irrationnal1PythagoreTriplets, irrationnal2PythagoreTriplets, solveDirectPythagorea1, solveDirectPythagorea2, makeHiddenTriangle, solveIsoscelesDirectPythagorea1, solveIsoscelesDirectPythagorea2, makeHiddenIsoscelesTriangle, irrationnalPythagoreIsoscelesTriplets, irrationnal2PythagoreIsoscelesTriplets, approxZero from $import(./utils)
+let shuffleList from $import(../utils)
+let s from $import(../../../core/utils/expression)
+let FactNumberCls from $import(../../../core/utils/factNumber)
+
+/*
+Generate a Pythagorean theorem proof\: the right triangle hidden in $code(hiddenIn) has its two legs given and the hypotenuse is asked.$newline
+$code(\0?rational) to draw a Pythagorean triplet (a multiple of 3-4-5) instead of two integers.
+*/
+PythagoreaDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational, ?trap)
+	if trap and hiddenIn and hiddenIn != "triangle"
+		raise `trap` flag isn't compatible with `hiddenIn`.
+	end
+
+	@QuestionFactory
+		parameters: do
+			if rational
+				- $ rationnalPythagoreTriplets(easy: easy, medium: medium)
+			else
+				- $ irrationnal1PythagoreTriplets(easy: easy, medium: medium)
+			end
+		end
+		hyperParameters: do
+			- $letters(5)
+			- if type(unit) == "table"
+				$Choice(...unit)
+			else
+				$Choice($unit)
+			end
+			- if type(hiddenIn) == "table"
+				$Choice(...hiddenIn)
+			else
+				if hiddenIn
+					$Choice($hiddenIn)
+				else
+					$Choice(triangle)
+				end
+			end
+			- $Range(1, 100)
+		end
+		get: macro(pt, letters, unit, hiddenIn, shuffleSeed)
+			let AB, AC, BC = $pt
+			if approxZero(BC, approx)
+				return $empty
+			end
+			let L0, L1, L2, L3, L4 = $letters
+			let tri = $ makeHiddenTriangle(hiddenIn, L0, L1, L2, L3, L4, trap: trap)
+			let hys0 = do
+				- do
+					name: $tri.right$tri.leg1
+					value: $AB
+					type: length
+				end
+				- do
+					name: $tri.right$tri.leg2
+					value: $AC
+					type: length
+				end
+			end
+			let hys = $ shuffleList(hys0, shuffleSeed)
+			return @Question(demonstration)
+				trapNoRight: $trap
+				unit: $unit
+				approx: $approx
+				premise: $tri.intro
+				hiddenIn: $hiddenIn
+				hypotheses: $hys
+				target: do
+					name: $tri.leg1$tri.leg2
+					type: length
+					value: $BC
+				end
+				letters: $letters
+				steps: do
+					if trap
+						- do
+							type: sentence
+							- Il n'y a pas assez d'informations pour répondre à la question.
+							- \(Le triangle n'est pas rectangle, donc on ne peut pas appliquer le théorème de Pythagore)
+						end
+					else
+						- do
+						type: sentence
+						- $tri.rightSentence
+						- D'après le théorème de Pythagore
+						end
+						- $ solveDirectPythagorea1(tri.right, tri.leg1, tri.leg2, AB, AC, BC)
+					end
+				end
+				id: $pt.id-$(repr(letters))-$unit-$hiddenIn-$shuffleSeed
+			end
+		end
+	end
+end
+
+/*
+Generate a Pythagorean theorem proof\: the right triangle hidden in $code(hiddenIn) has a leg and the hypotenuse given, the other leg is asked.$newline
+$code(\0?rational) to draw a Pythagorean triplet (a multiple of 3-4-5) instead of two integers.
+*/
+PythagoreaDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational, ?trap)
+	if trap and hiddenIn and hiddenIn != "triangle"
+		raise `trap` flag isn't compatible with `hiddenIn`.
+	end
+
+	@QuestionFactory
+		parameters: do
+			if rational
+				- $ rationnalPythagoreTriplets(easy: easy, medium: medium)
+			else
+				- $ irrationnal2PythagoreTriplets(easy: easy, medium: medium)
+			end
+		end
+		hyperParameters: do
+			- $letters(5)
+			- if type(unit) == "table"
+				$Choice(...unit)
+			else
+				$Choice($unit)
+			end
+			- if type(hiddenIn) == "table"
+				$Choice(...hiddenIn)
+			else
+				if hiddenIn
+					$Choice($hiddenIn)
+				else
+					$Choice(triangle)
+				end
+			end
+			- $Range(1, 100)
+		end
+		get: macro(pt, letters, unit, hiddenIn, shuffleSeed)
+			let AB, AC, BC = $pt
+			if approxZero(AC, approx)
+				return $empty
+			end
+			let L0, L1, L2, L3, L4 = $letters
+			let tri = $ makeHiddenTriangle(hiddenIn, L0, L1, L2, L3, L4, trap: trap)
+			let hys0 = do
+				- do
+					name: $tri.leg1$tri.leg2
+					value: $BC
+					type: length
+				end
+				- do
+					name: $tri.right$tri.leg1
+					value: $AB
+					type: length
+				end
+			end
+			let hys = $ shuffleList(hys0, shuffleSeed)
+			return @Question(demonstration)
+				trapNoRight: $trap
+				unit: $unit
+				approx: $approx
+				premise: $tri.intro
+				hiddenIn: $hiddenIn
+				hypotheses: $hys
+				target: do
+					name: $tri.right$tri.leg2
+					type: length
+					value: $AC
+				end
+				letters: $letters
+				steps: do
+					if trap
+						- do
+							type: sentence
+							- Il n'y a pas assez d'informations pour répondre à la question.
+							- \(Le triangle n'est pas rectangle, donc on ne peut pas appliquer le théorème de Pythagore)
+						end
+					else
+						- do
+							type: sentence
+							- $tri.rightSentence
+							- D'après le théorème de Pythagore
+						end
+						- $ solveDirectPythagorea2(tri.right, tri.leg1, tri.leg2, AB, AC, BC)
+					end
+				end
+				id: $pt.id-$(repr(letters))-$unit-$hiddenIn-$shuffleSeed
+			end
+		end
+	end
+end
+
+/*
+Generate a Pythagorean theorem proof on a right isosceles triangle hidden in $code(hiddenIn)\: a leg is given and the hypotenuse (an irrational length) is asked.
+*/
+PythagoreaIsoscelesDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium)
+	@QuestionFactory
+		parameters: do
+			- $ irrationnalPythagoreIsoscelesTriplets(easy: easy, medium: medium)
+		end
+		hyperParameters: do
+			- $letters(5)
+			- if type(unit) == "table"
+				$Choice(...unit)
+			else
+				$Choice($unit)
+			end
+			- if type(hiddenIn) == "table"
+				$Choice(...hiddenIn)
+			else
+				if hiddenIn
+					$Choice($hiddenIn)
+				else
+					$Choice(triangle)
+				end
+			end
+			- $Range(1, 100)
+		end
+		get: macro(pt, letters, unit, hiddenIn, shuffleSeed)
+			let L0, L1, L2, L3, L4 = $letters
+			let tri = $ makeHiddenIsoscelesTriangle(hiddenIn, L0, L1, L2, L3, L4)
+			let AB, AC, BC = $pt
+			if approxZero(BC, approx)
+				return $empty
+			end
+			let BC2 = $ (BC^2).value()
+			let hys0 = do
+				- do
+					name: $tri.right$tri.leg1
+					value: $AB
+					type: length
+				end
+			end
+			let hys = $ shuffleList(hys0, shuffleSeed)
+			return @Question(demonstration)
+				unit: $unit
+				approx: $approx
+				premise: $tri.intro,
+				hiddenIn: $hiddenIn
+				hypotheses: $hys
+				target: do
+					name: $tri.leg1$tri.leg2
+					type: length
+					value: $BC
+				end
+				letters: $letters
+				steps: do
+					- do
+						type: sentence
+						- $tri.rightSentence
+						- D'après le théorème de Pythagore
+					end
+					- $ solveIsoscelesDirectPythagorea1(tri.right, tri.leg1, tri.leg2, AB, BC, BC2)
+				end
+				id: $pt.id-$(repr(letters))-$unit-$hiddenIn-$shuffleSeed
+			end
+		end
+	end
+end
+
+/*
+Generate a Pythagorean theorem proof on a right isosceles triangle hidden in $code(hiddenIn)\: the hypotenuse (an irrational length) is given and a leg is asked.
+*/
+PythagoreaIsoscelesDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium)
+	@QuestionFactory
+		parameters: do
+			- $ irrationnal2PythagoreIsoscelesTriplets(easy: easy, medium: medium)
+		end
+		hyperParameters: do
+			- $letters(5)
+			- if type(unit) == "table"
+				$Choice(...unit)
+			else
+				$Choice($unit)
+			end
+			- if type(hiddenIn) == "table"
+				$Choice(...hiddenIn)
+			else
+				if hiddenIn
+					$Choice($hiddenIn)
+				else
+					$Choice(triangle)
+				end
+			end
+			- $Range(1, 100)
+		end
+		get: macro(pt, letters, unit, hiddenIn, shuffleSeed)
+			let L0, L1, L2, L3, L4 = $letters
+			let tri = $ makeHiddenIsoscelesTriangle(hiddenIn, L0, L1, L2, L3, L4)
+			let AB, AC, BC = $pt
+			if approxZero(AB, approx)
+				return $empty
+			end
+			let AB2 = $ (AC^2).value()
+			let hys0 = do
+				- do
+					name: $tri.leg1$tri.leg2
+					value: $BC
+					type: length
+				end
+			end
+			let hys = $ shuffleList(hys0, shuffleSeed)
+			return @Question(demonstration)
+				unit: $unit
+				approx: $approx
+				premise: $tri.intro,
+				hiddenIn: $hiddenIn
+				hypotheses: $hys
+				target: do
+					name: $tri.right$tri.leg1
+					type: length
+					value: $AB
+				end
+				letters: $letters
+				steps: do
+					- do
+						type: sentence
+						- $tri.rightSentence
+						- D'après le théorème de Pythagore
+					end
+					- $ solveIsoscelesDirectPythagorea2(tri.right, tri.leg1, tri.leg2, AB, BC, AB2)
+				end
+				id: $pt.id-$(repr(letters))-$unit-$hiddenIn-$shuffleSeed
+			end
+		end
+	end
+end
+
+/*
+Generate a Pythagorean theorem proof on a right triangle with its circumcenter\: the radius (half the hypotenuse) and a leg are given, the other leg is asked; the student must double the radius to recover the hypotenuse first.
+*/
+PythagoreaCirc1: macro(approx:, unit:\s, ?easy, ?medium)
+	@QuestionFactory
+		parameters: do
+			if easy
+				- $Range(2, 5)
+			elseif medium
+				- $Range(3, 8)
+			else
+				- $Range(4, 12)
+			end
+			- $Range(1, 10)
+		end
+		validate: macro(r, b)
+			$ 2*r > b and not FactNumberCls.fromNumber((2*r)^2-b^2).isRootRationnal(2)
+		end
+		hyperParameters: do
+			- $letters(5)
+			- if type(unit) == "table"
+				$Choice(...unit)
+			else
+				$Choice($unit)
+			end
+			- $Range(1, 100)
+		end
+		get: macro(r, b, letters, unit, shuffleSeed)
+			let L0, L1, L2, L3, L4 = $letters
+			let tri = $ makeHiddenTriangle("centreCirc", L0, L1, L2, L3, L4)
+			let c = $(2*r)
+			let BC = $(s(c^2-b^2).root())
+			if approxZero(BC, approx)
+				return $empty
+			end
+			let hys0 = do
+				- do
+					name: $tri.right$L3
+					value: $r
+					type: length
+				end
+				- do
+					name: $tri.right$tri.leg1
+					value: $b
+					type: length
+				end
+			end
+			let hys = $ shuffleList(hys0, shuffleSeed)
+			return @Question(demonstration)
+				unit: $unit
+				approx: $approx
+				premise: $tri.intro
+				hiddenIn: centreCirc
+				hypotheses: $hys
+				target: do
+					name: $tri.right$tri.leg2
+					type: length
+					value: $BC
+				end
+				letters: $letters
+				steps: do
+					- do
+						type: sentence
+						- $tri.mid.sentence
+						short: $tri.mid.short
+					end
+					- do
+						type: eqn
+						- do
+							l: $tri.leg1$tri.hyp
+							r: 2\\times $tri.right$L3
+						end
+						- do
+							l: $c
+							r: $(s(2)*s(r))
+						end
+					end
+					// the theorem is applied only once the radius is doubled
+					- do
+						type: sentence
+						- D'après le théorème de Pythagore
+					end
+					- $ solveDirectPythagorea2(tri.right, tri.leg1, tri.leg2, b, BC, c)
+				end
+				id: $r-$b-$(repr(letters))-$unit-$shuffleSeed
+			end
+		end
+	end
+end
+
+/*
+Generate a Pythagorean theorem proof on a right triangle with its circumcenter\: the two legs are given and the radius (half the hypotenuse) is asked; the student must halve the hypotenuse found after Pythagoras.
+*/
+PythagoreaCirc2: macro(approx:, unit:\s, ?easy, ?medium)
+	@QuestionFactory
+		parameters: do
+			- $ irrationnal1PythagoreTriplets(easy: easy, medium: medium)
+		end
+		hyperParameters: do
+			- $letters(5)
+			- if type(unit) == "table"
+				$Choice(...unit)
+			else
+				$Choice($unit)
+			end
+			- $Range(1, 100)
+		end
+		get: macro(pt, letters, unit, shuffleSeed)
+			let AB, AC, BC = $pt
+			let L0, L1, L2, L3, L4 = $letters
+			let tri = $ makeHiddenTriangle("centreCirc", L0, L1, L2, L3, L4)
+			let AM = $(BC/2)
+			if approxZero(AM, approx)
+				return $empty
+			end
+			let hys0 = do
+				- do
+					name: $tri.right$tri.leg1
+					value: $AB
+					type: length
+				end
+				- do
+					name: $tri.right$tri.leg2
+					value: $AC
+					type: length
+				end
+			end
+			let hys = $ shuffleList(hys0, shuffleSeed)
+			return @Question(demonstration)
+				unit: $unit
+				approx: $approx
+				premise: $tri.intro
+				hiddenIn: centreCirc
+				hypotheses: $hys
+				target: do
+					name: $tri.right$L3
+					type: length
+					value: $AM
+				end
+				letters: $letters
+				steps: do
+					- do
+						type: sentence
+						- $tri.rightSentence
+						- D'après le théorème de Pythagore
+					end
+					- $ solveDirectPythagorea1(tri.right, tri.leg1, tri.leg2, AB, AC, BC)
+					- do
+						type: sentence
+						- $tri.mid.sentence
+						short: $tri.mid.short
+					end
+					- do
+						type: eqn
+						- do
+							l: $tri.right$L3
+							r: \\frac{$tri.leg1$tri.leg2}{2}
+						end
+						- do
+							l: $tri.right$L3
+							r: $(s(BC)/s(2))
+						end
+					end
+				end
+				id: $pt.id-$(repr(letters))-$unit-$shuffleSeed
+			end
+		end
+	end
+end

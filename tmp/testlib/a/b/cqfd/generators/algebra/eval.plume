@@ -1,0 +1,175 @@
+/*
+This file is part of CQFD - A Plume🪶 exercice generator
+
+Copyright © Erwan Barbedor
+Licensed under the MIT License — see LICENSE for details.
+*/
+
+let Question from $import(../../core/cls/question)
+let QuestionFactory from $import(../../core/cls/questionFactory)
+let Range from $import(../../core/parameters/range)
+let Node from $import(../../core/utils/tree)
+let variableNames from $import(./utils)
+let Choice from $import(../../core/parameters/set)
+
+macro inject(calc, letter, pos, filters)
+	set calc = $ Table.deepcopy(calc)
+	let pool = $ Table(calc)
+	let flat = $ Table()
+	
+	while len(pool) > 0
+		let top = $ Table.remove(pool)
+		for i, child in enumerate(top.children)
+			if filters.avoid?
+				if filters.avoid[top.label]? == i or filters.avoid[top.label]? == "all"
+					continue
+				end
+			end
+			if filters.only?
+				if not filters.only[top.label]? == i or filters.avoid[top.label]? == "all"
+					continue
+				end
+			end
+
+			let isLeaf = $ type(child) != "table"
+			if not isLeaf and child.label == "-" and len(child.children) == 1
+				set isLeaf = $true
+				set child = $ -child.children[1]
+			end
+			if isLeaf
+				run $ Table.append(flat, (parent: top, pos: i, value: child))
+			else
+				run $ Table.append(pool, child)
+			end
+		end
+		
+	end
+
+	let spot = $flat[1 + pos%len(flat)]
+	let value = $spot.value
+	set spot.parent.children[spot.pos] = $Node(var, $letter)
+
+	return ($calc, $value, $(1 + pos%len(flat)))
+end
+
+/*
+Create an exercice in the form $code(Si a=4\, alors a+1=...)$newline
+$posParam(QuestionFactory, source, 1) maybe any calc exercice.
+*/
+eval: macro(source, style: classic, filters:)
+	@QuestionFactory
+		parameters: do
+			- $source
+			
+		end
+		hyperParameters: do
+			- $ Range(1, 1000)
+			- $variableNames[style]
+		end
+		get: macro(source, injectionSpot, letter)
+			let calc, value, spot = $ inject(source.instruction, letter, injectionSpot, filters)
+			@Question(eval)
+				instruction: do
+					value: $value
+					letter: $letter
+					calc: $calc
+				end
+				solutionCalc: $source.instruction
+				solution: $source.solution
+				id: $source.id-$spot
+			end
+		end
+	end
+end
+
+/*
+Create a true equality check in the form $code(a+1=4).$newline
+$posParam(QuestionFactory, source, 1) maybe any calc exercice.$newline
+$code(\0?alt) to use $code(a+1=2 si a=1) instead of $code(1 est solution de l'équation a+1=2).
+*/
+ref evalCheckSimpleTrue: macro(source, style: classic, filters:, ?alt)
+	@QuestionFactory
+		parameters: do
+			- $source
+			
+		end
+		hyperParameters: do
+			- $ Range(1, 1000)
+			- $variableNames[style]
+		end
+		get: macro(source, injectionSpot, letter)
+			let calc, value, spot = $ inject(source.instruction, letter, injectionSpot, filters)
+
+			@Question(evalCheck)
+				instruction: do
+					value: $value
+					letter: $letter
+					left: $calc
+					right: $ source.solution
+				end
+				solutionCalcLeft: $source.instruction
+				validResultLeft: $source.solution
+				solution: $true
+				id: $source.id-$spot-true
+				alt: $alt
+			end
+		end
+	end
+end
+
+/*
+Create a false equality check in the form $code(a+1=4).$newline
+$posParam(QuestionFactory, source, 1) maybe any calc exercice — the displayed result is the $code(usualTrap) of $code(source) when it has one (raises if it is the solution), otherwise the solution shifted by a value drawn between $formula(-3) and $formula(3).$newline
+$code(\0?alt) to use $code(a+1=2 si a=1) instead of $code(1 est solution de l'équation a+1=2).
+*/
+ref evalCheckSimpleFalse: macro(source, style: classic, filters:, ?alt)
+	@QuestionFactory
+		parameters: do
+			- $source
+			
+		end
+		hyperParameters: do
+			- $ Range(1, 1000)
+			- $variableNames[style]
+			- $ Choice(-3, -2, -1, 1, 2, 3)
+		end
+		get: macro(source, injectionSpot, letter, delta)
+			let calc, value, spot = $ inject(source.instruction, letter, injectionSpot, filters)
+
+			let right = if source.usualTrap?
+				$source.usualTrap
+				if repr(source.usualTrap) == repr(source.solution)
+					raise Source return `$source.usualTrap` as trap, but it is the solution. Source: $repr($source.instruction)
+				end
+			else
+				$ source.solution + delta
+			end
+
+			
+
+			@Question(evalCheck)
+				instruction: do
+					value: $value
+					letter: $letter
+					left: $calc
+					right: $right
+				end
+				solutionCalcLeft: $source.instruction
+				validResultLeft: $source.solution
+				solution: $false
+				id: $source.id-$spot-false
+				alt: $alt
+			end
+		end
+	end
+end
+
+
+/*
+Create an exercice in the form $code(a+1=4 si=4)$newline
+$posParam(QuestionFactory, source, 1) maybe any calc exercice.$newline
+$code(\0?alt) to use $code(a+1=2 si a=1) instead of $code(1 est solution de l'équation a+1=2)
+*/
+evalCheckSimple: macro(...args)
+	$ evalCheckSimpleTrue(...args) + evalCheckSimpleFalse(...args)
+end

@@ -1,0 +1,453 @@
+/*
+This file is part of CQFD - A Plume🪶 exercice generator
+
+Copyright © Erwan Barbedor
+Licensed under the MIT License — see LICENSE for details.
+*/
+
+
+// Todo: point hors cercle & hors disque OU hors cercle mais dans disque
+// Todo: aligner convention d'appel entre drawLine et drawSegment/drawCircle
+
+
+let Question from $import(../../core/cls/question)
+let QuestionFactory from $import(../../core/cls/questionFactory)
+let Range from $import(../../core/parameters/range)
+let Choice from $import(../../core/parameters/set)
+
+let figure2D = $import(figure2D)
+use figure2D
+let letters from $import(./utils)
+
+let pages = $import(pages) // Should be in render
+
+/*
+Generate a line to draw.
+Support $code(\0?byname) and $code(\0?bydef).
+*/
+drawLine: macro(?byname, ?bydef)
+	if not bydef
+		set byname = $true
+	end
+	@QuestionFactory
+		parameters: do
+			- @Choice
+				if byname
+					- byname
+				end
+				if bydef
+					- bydef
+				end
+			end
+		end
+		hyperParameters: do
+			- $Range(1, 5)
+			- $Range(1, 5)
+			- $Range(1, 5)
+			- $Range(1, 5)
+			- $letters(2)
+		end
+		get: macro(variant, a, b, c, d, letters)
+			if a==c and b==d
+				set a += 1
+			end
+			let A = $figure2D.Vect2D($a, $b)
+			let B = $figure2D.Vect2D($c, $d)
+			let _A, _B = $letters
+
+			@Question(draw)
+				description: if variant == "byname"
+					Tracer une droite $pages.formula(($_A$_B)).
+				else
+					Placer $pages.formula($_A) et $pages.formula($_B), puis l'ensemble des points alignés avec $pages.formula($_A) et $pages.formula($_B).
+				end
+				figure: do
+					- $ figure2D.Line(A, B)
+					- $ figure2D.Dot(A, label: _A, angle: (B-A).normal().angle(), ?cross)
+					- $ figure2D.Dot(B, label: _B, angle: (B-A).normal().angle(), ?cross)
+					- $ figure2D.Dot(B+(B-A)/2) // extend canva
+					- $ figure2D.Dot(A+(A-B)/2) // extend canva
+				end
+				id: $variant-$a-$b-$c-$d-$(repr(letters))
+			end
+		end
+	end
+end
+
+
+/*
+Generate a segment to draw.
+Support $code(\0?length), $code(\0?segment), $code(\0?middle), $code(\0?dotin) and $code(\0?bydef).
+*/
+drawSegment: macro(?length, ?segment, ?middle, ?dotin, ?bydef)
+	if not length and not segment and not dotin and not bydef
+		raise Must provide at least "length" or "segment" or "dotin" or "bydef"
+	end
+
+	@QuestionFactory
+		parameters: do
+			- @Choice
+				- 0
+				if middle
+					- 1
+				end
+				if dotin
+					- 2
+					- 3
+				end
+				if bydef
+					- 4
+				end
+			end
+		end
+		hyperParameters: do
+			- $Range(1, 5)
+			- $Range(1, 5)
+			- $Range(1, 5)
+			- $Range(1, 5)
+			- $Range(2, 5)
+			- $Range(30, 90)
+			- $letters(3)
+		end
+		get: macro(dot, a, b, c, d, l, r, letters)
+			if a==c and b==d
+				set a += 1
+			end
+			let A = $figure2D.Vect2D($a, $b)
+			let B = $figure2D.Vect2D($c, $d)
+			let _A, _B, _C = $letters
+
+			@Question(draw)
+				description: do
+					if dot== 4
+						Placer $pages.formula($_A) et $pages.formula($_B), puis l'ensemble des points entre $pages.formula($_A) et $pages.formula($_B).
+					else
+						if segment and length
+							Tracer un segment $pages.formula([$_A$_B]) de longeur $pages.formula($l\0cm)
+						elseif length
+							Placer $pages.formula($_A) et $pages.formula($_B) tel que $pages.formula($_A$_B=$l\0cm)
+						else
+							Tracer un segment $pages.formula([$_A$_B])
+						end
+						if dot == 1
+							\set placer son milieu $pages.formula($_C)
+						elseif dot == 2
+							\set placer $pages.formula($_C \\in [$_A$_B])
+						elseif dot == 3
+							\set placer $pages.formula($_C \\notin [$_A$_B])
+						end
+						.
+					end
+				end
+
+				figure: do
+					if segment
+						- $ figure2D.Segment(A, B)
+					else
+						- $ figure2D.Segment(A, B, style: (stroke: (strokeDasharray: "5")))
+					end
+					- $ figure2D.Dot(A, label: _A, angle: (B-A).normal().angle(), ?cross)
+					- $ figure2D.Dot(B, label: _B, angle: (B-A).normal().angle(), ?cross)
+					if dot == 1
+						- $ figure2D.Dot((A+B)/2, label: _C, angle: (B-A).normal().angle(), ?cross)
+					elseif dot==2
+						- $ figure2D.Dot(A + (B-A)*r/100, label: _C, angle: (B-A).normal().angle(), ?cross)
+					elseif dot==3
+						- $ figure2D.Dot(A + (B-A)*r/100 + (B-A).normal().normalize()*2, label: _C, angle: (B-A).normal().angle(), ?cross)
+					end
+					if length and dot != 4
+						- $ figure2D.Dot((A+B)/2, label: l.."cm", angle: (B-A).normal().angle(), direction: (B-A).angle())
+					end
+				end
+				id: $dot-$a-$b-$c-$d-$l-$r-$(repr(letters))
+			end
+		end
+	end
+end
+
+/*
+Generate a half-line to draw.
+*/
+drawHalfLine: macro
+	@QuestionFactory
+		parameters: $Table()
+		hyperParameters: do
+			- $Range(1, 5)
+			- $Range(1, 5)
+			- $Range(1, 5)
+			- $Range(1, 5)
+			- $letters(2)
+		end
+		get: macro(a, b, c, d, letters)
+			if a==c and b==d
+				set a += 1
+			end
+			let A = $figure2D.Vect2D($a, $b)
+			let B = $figure2D.Vect2D($c, $d)
+			let _A, _B = $letters
+
+			@Question(draw)
+				description: Tracer une demi-droite $pages.formula([$_A$_B\)).
+				figure: do
+					- $ figure2D.HalfLine(A, B)
+					- $ figure2D.Dot(A, label: _A, angle: (B-A).normal().angle(), ?cross)
+					- $ figure2D.Dot(B, label: _B, angle: (B-A).normal().angle(), ?cross)
+					- $ figure2D.Dot(B+(B-A)/2) // extend canva
+				end
+				id: $a-$b-$c-$d-$(repr(letters))
+			end
+		end
+	end
+end
+
+/*
+Generate two lines to draw, with a given intersection.
+Support $code(\0?parallel), $code(\0?one) and $code(\0?infinite).
+*/
+drawIntersection: macro(?parallel, ?one, ?infinite)
+	if not parallel and not one and not infinite
+		raise Provide at least one flag
+	end
+	@QuestionFactory
+		parameters: do
+			- @Choice
+				if parallel
+					- parallel
+				end
+				if one
+					- one
+				end
+				if infinite
+					- infinite
+				end
+			end
+		end
+		hyperParameters: do
+			- $Range(1, 5)
+			- $Range(1, 5)
+			- $Range(1, 5)
+			- $Range(1, 5)
+			- $Range(20, 50)
+			- $Range(20, 50)
+			- $Range(20, 50)
+			- $Range(40, 120)
+			- $letters(5)
+		end
+		get: macro(t, a, b, c, d, s1, s2, s3, angle, letters)
+			if a==c and b==d
+				set a += 1
+			end
+			let A = $figure2D.Vect2D($a, $b)
+			let B = $figure2D.Vect2D($c, $d)
+			let E = $ A + (B-A)*s1/100
+			let C = $ B.rotate(angle, center: E, ?deg)
+			set C += $ (C-E)*5*s2/100
+			let D = $ E + (E-C).normalize()*5*s3/100
+
+			let _A, _B, _C, _D, _E = $letters
+
+			@Question(draw)
+				description: if t == "one"
+					Tracer deux droites s'intersectant en $pages.formula($_E).
+				elseif t == "parallel"
+					Tracer deux droites sans intersections.
+				else
+					Tracer deux droites ayant une infinité d'intersections.
+				end
+				figure: if t == "one"
+					- $ figure2D.Line(A, B)
+					- $ figure2D.Line(C, D)
+					- $ figure2D.Dot(E, label: _E, angle: ((B-A).normal().angle() + (C-D).normal().angle())/2, ?cross)
+				elseif t == "parallel"
+					- $ figure2D.Line(A, B)
+					- $ figure2D.Line(A + figure2D.Vect2D(2, 2), B + figure2D.Vect2D(2, 2))
+				else
+					- $ figure2D.Line(A, B)
+				end
+				id: $t-$a-$b-$c-$d-$s1-$s2-$s3-$angle-$(repr(letters))
+			end
+		end
+	end
+end
+
+/*
+Generate three dots to place on a line, without drawing it.
+Support $code(\0?line), $code(\0?halfLine) and $code(\0?segment).
+*/
+draw3DotLine: macro(?line, ?halfLine, ?segment, ?notin)
+	if not line and not halfLine and not segment
+		raise Provide at least one flag.
+	end
+	@QuestionFactory
+		parameters: do
+			- @Choice
+				if line
+					- line
+				end
+				if halfLine
+					- halfLine
+				end
+				if segment
+					- segment
+				end
+			end
+			- $Choice(1, 2)
+		end
+
+		hyperParameters: do
+			- $Range(20, 80)
+			- $Range(0, 360)
+			- $letters(3)
+		end
+
+		get: macro(line, inside, r, a, letters)
+			let _A, _B, _C = $letters
+
+			let center = $figure2D.Vect2D()
+			let B = $figure2D.Vect2D()
+			let C = $ figure2D.Vect2D(r: 1, a: a)
+			let A = if inside==1
+				if line=="line" or line=="halfLine"
+					$ figure2D.Vect2D(r: 2, a: a)
+				elseif line=="segment"
+					$ figure2D.Vect2D(r: r/100, a: a)
+				end
+			else
+				if line=="line"
+					$ figure2D.Vect2D(r: 2, a: a*2)
+				elseif line=="halfLine"
+					$ figure2D.Vect2D(r: -r/100, a: a)
+				elseif line=="segment"
+					$ figure2D.Vect2D(r: 2, a: a)
+				end
+			end
+
+			@Question(draw)
+				let _in = if inside==1
+					\\in
+				else
+					\\notin
+				end
+				let align = if inside == 2 and line != "line"
+					\salignés
+				end
+
+				description: if line=="line"
+					Sans tracer la droite, placer $pages.formula($_A\, $_B\, $_C)$align tel que $pages.formula($_A $_in ($_B$_C)).
+					elseif line=="segment"
+					Sans tracer le segment, placer $pages.formula($_A\, $_B\, $_C)$align tel que $pages.formula($_A $_in [$_B$_C]).
+					elseif line=="halfLine"
+					Sans tracer la demi-droite, placer $pages.formula($_A\, $_B\, $_C)$align tel que $pages.formula($_A $_in [$_B$_C\)).
+				end
+				figure: do
+					- $ figure2D.Dot(A, label: _A, angle: a+Math.pi/2, ?cross)
+					- $ figure2D.Dot(B, label: _B, angle: a+Math.pi/2, ?cross)
+					- $ figure2D.Dot(C, label: _C, angle: a+Math.pi/2, ?cross)
+				end
+				id: $line-$inside-$r-$a-$(repr(letters))
+			end
+		end
+	end
+end
+
+/*
+Generate two parallels lines to draw.$newline
+$code(\0?indirect) to indirect instruction.$newline
+$code(\0?noDots) to simple instruction without dots.
+*/
+drawParallelLines: macro(?indirect, ?noDots)
+	@QuestionFactory
+		parameters: do
+			- $letters(4)
+			- $Range(0, 360)
+			- $Range(5, 15)
+			- $Range(5, 15)
+			- $Range(5, 15)
+		end
+
+		get: macro(letters, rotation, position1, position2, position3)
+			let _A, _B, _C, _D = $letters
+			@Question(draw)
+				description: if noDots
+					Tracer deux droites parallèles $pages.formula(($_A$_B)) et $pages.formula(($_C$_D))
+				elseif indirect
+					Placer $pages.formula($_A\, $_B\, $_C\, $_D) distincts tel que $pages.formula(($_A$_B) /\/  ($_C$_D)).
+				else
+					Placer $pages.formula($_A\, $_B\, $_C) distincts non alignés, puis tracer la parallèle à $pages.formula(($_A$_B)) passant par $pages.formula($_C).
+				end
+				figure: do
+					set rotation *= $(Math.pi / 180)
+					let A = $ Vect2D(0, 0)
+					let B = $ Vect2D(a: rotation, r: position1)
+					let C = $ Vect2D(a: rotation+Math.pi/4, r: position2)
+					let D = $ C + (B-A).normalize() * position3
+					let Cp = $ C.proj(B-A)
+
+					- $ Line(A, B)
+					- $ Line(C, D)
+					- $ Line(C, C+(D-C).normal(), style: (stroke: (strokeDasharray: 5)))
+					- $ Dot(A, label: _A, angle: 3*Math.pi/4 + (B-A).normal().angle(), ?cross)
+					- $ Dot(B, label: _B, angle: 5*Math.pi/4 + (B-A).normal().angle(), ?cross)
+					- $ Dot(C, label: _C, angle: Math.pi/4+(B-A).normal().angle(), ?cross)
+					- $ RightAngleSector(Cp, C, D)
+					- $ RightAngleSector(C, Cp, A)
+					if indirect or noDots
+						- $ Dot(D, label: _D, angle: -Math.pi/4+(B-A).normal().angle(), ?cross)
+					end
+				end
+				id: $(repr(letters))-$rotation-$position1-$position2-$position3
+			end
+		end
+	end
+end
+
+/*
+Generate two perpendicular lines to draw.$newline
+$code(\0?indirect) to indirect instruction.
+$code(\0?noDots) to simple instruction without dots.
+*/
+drawPerpendicularLines: macro(?indirect, ?noDots)
+	@QuestionFactory
+		parameters: do
+			- $letters(4)
+			- $Range(0, 360)
+			- $Range(5, 15)
+			- $Range(5, 15)
+			- $Range(5, 15)
+		end
+
+		get: macro(letters, rotation, position1, position2, position3)
+			let _A, _B, _C, _D = $letters
+			@Question(draw)
+				description: if noDots
+					Tracer deux droites perpendiculaires $pages.formula(($_A$_B)) et $pages.formula(($_C$_D))
+				elseif indirect
+					Placer $pages.formula($_A\, $_B\, $_C\, $_D) distincts tel que $pages.formula(($_A$_B)  \\perp ($_C$_D)).
+				else
+					Placer $pages.formula($_A\, $_B\, $_C) distincts non alignés, puis tracer la perpendiculaire à $pages.formula(($_A$_B)) passant par $pages.formula($_C).
+				end
+				figure: do
+					set rotation *= $(Math.pi / 180)
+					let A = $ Vect2D(0, 0)
+					let B = $ Vect2D(a: rotation, r: position1)
+					let C = $ Vect2D(a: rotation+Math.pi/4, r: position2)
+					let Cp = $ C.proj(B-A)
+					let D = $ Cp + (Cp - C).normalize() * position3
+					
+
+					- $ Line(A, B)
+					- $ Line(C, D)
+
+					- $ Dot(A, label: _A, angle: 3*Math.pi/4 + (B-A).normal().angle(), ?cross)
+					- $ Dot(B, label: _B, angle: 5*Math.pi/4 + (B-A).normal().angle(), ?cross)
+					- $ Dot(C, label: _C, angle: Math.pi/4+(B-A).normal().angle(), ?cross)
+					- $ RightAngleSector(A, Cp, C)
+					if indirect or noDots
+						- $ Dot(D, label: _D, angle: -Math.pi/4+(B-A).normal().angle(), ?cross)
+					end
+				end
+				id: $(repr(letters))-$rotation-$position1-$position2-$position3
+			end
+		end
+	end
+end

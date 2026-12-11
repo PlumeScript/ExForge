@@ -1,0 +1,648 @@
+/*
+This file is part of CQFD - A Plume🪶 exercice generator
+
+Copyright © Erwan Barbedor
+Licensed under the MIT License — see LICENSE for details.
+*/
+
+let Question from $import(../../../core/cls/question)
+let QuestionFactory from $import(../../../core/cls/questionFactory)
+let Range from $import(../../../core/parameters/range)
+let Choice from $import(../../../core/parameters/set)
+
+let letters from $import(../../geo/utils)
+
+let pages = $import(pages) // Should be in render
+let m = macro(x) $pages.formula($x, processor: ascii)
+
+let solveSumAngles, solveSumAnglesIsoscelesSummit, solveSumAnglesIsoscelesBase, solveSumAnglesEquilateral, solveSumAnglesSought, makeHiddenSumTriangle, makeHiddenIsoSumTriangle, hat from $import(./utils)
+let shuffleList from $import(../utils)
+
+...import(./enigm)
+
+/*
+Generate a sum of the angles proof on an isosceles triangle\: the equal base angles are given and the summit angle is asked; the isosceles triangle can be hidden in $code(hiddenIn).$newline
+With $code(square) and $code(squareDiag), the sought angle is a base one (45°)\: the summit (90°, an angle of the square) is implicit and never sought, and the 45° is never given — it is the computed one.$newline
+$code(\0?rightSought) to generate a right isosceles triangle (the sought summit angle is 90°, base angles 45°).$newline
+$code(\0?alt) to add « $code(ABC est un triangle.) » and « $code(D'après la propriété de la somme des angles\,) » before the computation.$newline
+The equilateral case (the 60° base angles) is rejected.
+*/
+ref SumAnglesTriangleIsoscelesSummit: macro(Number precision: 1, hiddenIn:, ?rightSought, ?alt)
+	@QuestionFactory
+		parameters: do
+			- $Range(20, 80)
+			- $Range(2, 8)
+		end
+		validate: macro(b, l)
+			return $ b != 60
+		end
+		hyperParameters: do
+			- $letters(5)
+			- if type(hiddenIn) == "table"
+				$Choice(...hiddenIn)
+			else
+				if hiddenIn
+					$Choice($hiddenIn)
+				else
+					$Choice(triangle)
+				end
+			end
+			- $Range(1, 100)
+		end
+		get: macro(b, l, letters, hiddenIn, shuffleSeed)
+			let L0, L1, L2, L3, L4 = $letters
+			let tri = $ makeHiddenIsoSumTriangle(hiddenIn, L0, L1, L2, L3, L4)
+			set b = $ (b / precision).floor() * precision
+			if rightSought or hiddenIn == "square" or hiddenIn == "squareDiag"
+				set b = 45
+			end
+			let a1 = $ 180-2*b
+			if hiddenIn == "square" or hiddenIn == "squareDiag"
+				// The summit is an angle of the square (the 90° is implicit,
+				// never sought). The sought angle is a base one (45°): never
+				// given, it is the computed one (right isosceles triangle).
+				let hys = $Table()
+				@Question(demonstration)
+					unit: °
+					premise: $tri.intro
+					hypotheses: $hys
+					target: do
+						name: $tri.apex$tri.base1$tri.base2
+						type: angle
+						value: $b
+					end
+					letters: $letters
+					steps: do
+						if alt
+							- do
+								type: sentence
+								- $m($tri.base1$tri.apex$tri.base2) est un triangle.
+								- D'après la propriété de la somme des angles,
+							end
+						end
+						- $ solveSumAnglesIsoscelesBase(tri.apex, tri.base1, tri.base2, a1, b, 1)
+					end
+					id: $b-$l-$(repr(letters))-$hiddenIn-$shuffleSeed
+				end
+			else
+				let hys0 = do
+					- do
+						name: $tri.apex$tri.base1$tri.base2
+						value: $b
+						type: angle
+					end
+				end
+				let hys = $ shuffleList(hys0, shuffleSeed)
+
+				@Question(demonstration)
+					unit: °
+					premise: $tri.intro
+					hypotheses: $hys
+					target: do
+						name: $tri.base1$tri.apex$tri.base2
+						type: angle
+						value: $a1
+					end
+					letters: $letters
+					steps: do
+						if alt
+							- do
+								type: sentence
+								- $m($tri.base1$tri.apex$tri.base2) est un triangle.
+								- D'après la propriété de la somme des angles,
+							end
+						end
+						- $ solveSumAnglesIsoscelesSummit(tri.apex, tri.base1, tri.base2, a1, b)
+					end
+					id: $b-$l-$(repr(letters))-$hiddenIn-$shuffleSeed
+				end
+			end
+		end
+	end
+end
+
+/*
+Generate a sum of the angles proof on an isosceles triangle\: the summit angle is given and one of the two equal base angles is asked; the isosceles triangle can be hidden in $code(hiddenIn).$newline
+$code(\0?rightGiven) to generate a right isosceles triangle (the summit angle is 90°, base angles 45°)\: on a bare triangle the 90° is stated as a hypothesis (the square / squareDiag shapes state it themselves) — forced by $code(hiddenIn\: square) and $code(hiddenIn\: squareDiag).$newline
+$code(\0?alt) to add « $code(ABC est un triangle.) » and « $code(D'après la propriété de la somme des angles\,) » before the computation.
+*/
+ref SumAnglesTriangleIsoscelesBase: macro(Number precision: 1, hiddenIn:, ?rightGiven, ?alt)
+	@QuestionFactory
+		parameters: do
+			- $Range(20, 80)
+			- $Range(2, 8)
+			- $Choice(1, 2)
+		end
+		hyperParameters: do
+			- $letters(5)
+			- if type(hiddenIn) == "table"
+				$Choice(...hiddenIn)
+			else
+				if hiddenIn
+					$Choice($hiddenIn)
+				else
+					$Choice(triangle)
+				end
+			end
+			- $Range(1, 100)
+		end
+		get: macro(b, l, which, letters, hiddenIn, shuffleSeed)
+			let L0, L1, L2, L3, L4 = $letters
+			let tri = $ makeHiddenIsoSumTriangle(hiddenIn, L0, L1, L2, L3, L4)
+			let givenRight = $ rightGiven or hiddenIn == "square" or hiddenIn == "squareDiag"
+			if givenRight
+				set b = 45
+			else
+				set b = $ (b / precision).floor() * precision
+			end
+			let a1 = $ 180-2*b
+
+			let hys0 = do
+				if givenRight
+					// the right angle of the summit is stated as a
+					// hypothesis (the square / squareDiag shapes state it
+					// themselves, so only the rightGiven flag adds it)
+					if rightGiven
+						- do
+							name: $tri.base1$tri.apex$tri.base2
+							value: 90
+							type: angle
+						end
+					end
+				else
+					- do
+						name: $tri.base1$tri.apex$tri.base2
+						value: $a1
+						type: angle
+					end
+				end
+			end
+			let hys = $ shuffleList(hys0, shuffleSeed)
+
+			@Question(demonstration)
+				unit: °
+				premise: $tri.intro
+				hypotheses: $hys
+				target: do
+					if which == 1
+						name: $tri.apex$tri.base1$tri.base2
+					else
+						name: $tri.apex$tri.base2$tri.base1
+					end
+					type: angle
+					value: $b
+				end
+				letters: $letters
+				steps: do
+					if alt
+						- do
+							type: sentence
+							- $m($tri.base1$tri.apex$tri.base2) est un triangle.
+							- D'après la propriété de la somme des angles,
+						end
+					end
+					- $ solveSumAnglesIsoscelesBase(tri.apex, tri.base1, tri.base2, a1, b, which)
+				end
+				id: $b-$l-$which-$(repr(letters))-$hiddenIn-$shuffleSeed
+			end
+		end
+	end
+end
+
+/*
+Generate a sum of the angles of a triangle proof\: two angles are given and the third is asked; the triangle can be hidden in $code(hiddenIn) (the 90°/45° angles of the shape are not stated).$newline
+@InfosList
+	- $code(\0?rightSought)\: generate a right triangle where the sought angle is 90° (the right angle is not stated) — $code(hiddenIn) is $code(triangle) or $code(parallelogram) (the sought angle is then the vertex angle of the parallelogram).
+	- $code(\0?rightGiven)\: generate a right triangle where a given angle is 90° (the premise says « triangle rectangle en A/C », the 90° angle is not a hypothesis) — $code(hiddenIn) must stay $code(triangle).
+	- $code(\0?isoscelesHidden)\: generate a non right isosceles triangle stated as a plain one — the sought angle equals one of the two given ones, so the isosceles fact is only discovered by the computation — $code(hiddenIn) must stay $code(triangle).
+	- $code(\0?isoscelesBase)\: delegate to $code(SumAnglesTriangleIsoscelesBase) (combines with $code(\0?rightGiven)).
+	- $code(\0?isoscelesSummit)\: delegate to $code(SumAnglesTriangleIsoscelesSummit) (combines with $code(\0?rightSought)\: with $code(square) and $code(squareDiag) a base angle is sought).
+	- $code(\0?baseSought)\: on a $code(parallelogram)\: a base angle is sought, given the other base angle and the vertex angle of the parallelogram — combine with $code(\0?rhombus) or $code(\0?square) to force the answer.
+	- $code(\0?rhombus)\: with $code(\0?baseSought)\: the diagonal triangle is isosceles (the parallelogram is a rhombus) — the sought base angle equals the given one.
+	- $code(\0?square)\: with $code(\0?baseSought)\: the diagonal triangle is a 45°/45°/90° right isosceles triangle (the parallelogram is a square).
+	- $code(\0?any)\: generate a plain triangle (not right, not isosceles); it combines with $code(hiddenIn\: parallelogram).
+	- $code(\0?alt)\: add the lines « $code(ABC est un triangle.) » and « $code(D'après la propriété de la somme des angles\,) » before the computation (also through the delegated isosceles generators).
+end
+*/
+SumAnglesTriangle: macro(Number precision: 1, hiddenIn:, ?rightSought, ?rightGiven, ?isoscelesHidden, ?isoscelesBase, ?isoscelesSummit, ?any, ?baseSought, ?rhombus, ?square, ?alt)
+	if isoscelesBase
+		if any
+			raise any is exclusive with the right and isosceles flags.
+		end
+		if rightSought
+			raise isoscelesBase is exclusive with rightSought.
+		end
+		if isoscelesHidden
+			raise isoscelesBase is exclusive with isoscelesHidden.
+		end
+		$ SumAnglesTriangleIsoscelesBase(precision: precision, rightGiven: rightGiven, hiddenIn: hiddenIn, alt: alt)
+	elseif isoscelesSummit
+		if any
+			raise any is exclusive with the right and isosceles flags.
+		end
+		if rightGiven
+			raise isoscelesSummit is exclusive with rightGiven.
+		end
+		if isoscelesHidden
+			raise isoscelesSummit is exclusive with isoscelesHidden.
+		end
+		$ SumAnglesTriangleIsoscelesSummit(precision: precision, rightSought: rightSought, hiddenIn: hiddenIn, alt: alt)
+	else
+		@QuestionFactory
+			parameters: do
+				- $Range(20, 120)
+				- $Range(1, 80)
+				- $Range(2, 8)
+				- $Choice(1, 2)
+				- $Range(20, 70)
+			end
+			validate: macro(a1, r, l, rightPos, x)
+				if any and (rightSought or rightGiven or isoscelesHidden)
+					raise any is exclusive with the right and isosceles flags.
+				end
+				if rightSought and (rightGiven or isoscelesHidden)
+					raise rightSought is exclusive with rightGiven and isoscelesHidden.
+				end
+				if baseSought and (rightSought or rightGiven or isoscelesHidden or any)
+					raise baseSought is exclusive with the right, isosceles and any flags.
+				end
+				if (rhombus or square) and not baseSought
+					raise rhombus and square require baseSought.
+				end
+				if rhombus and square
+					raise rhombus and square are exclusive.
+				end
+				if any
+					let a1f = $ (a1 / precision).floor() * precision
+					let a2f = $ ((20 + (140 - a1f) * r/100)/precision).floor()*precision
+					let a3f = $ 180-a1f-a2f
+					return $ a1f != 90 and a2f != 90 and a3f != 90 and a1f != a2f and a1f != a3f and a2f != a3f
+				end
+				if rightSought
+					let x = $ (20 + 60*r/100)
+					set x = $ (x / precision).floor() * precision
+					return $ x != 45
+				end
+				if rightGiven
+					if isoscelesHidden
+						return $ true
+					end
+					let x = $ (20 + 60*r/100)
+					set x = $ (x / precision).floor() * precision
+					return $ x != 45
+				end
+				if isoscelesHidden
+					return $ true
+				end
+				if baseSought
+					if rhombus
+						let bf = $ (x / precision).floor() * precision
+						return $ bf != 45
+					end
+					if square
+						return $ true
+					end
+					// free values: the sought base angle must differ from the
+					// given one (a rhombus / a square would be the answer)
+					let a1f = $ (a1 / precision).floor() * precision
+					let a2f = $ ((20 + (140 - a1f) * r/100)/precision).floor()*precision
+					let a3f = $ 180-a1f-a2f
+					return $ a3f != a1f
+				end
+				return $ true
+			end
+			hyperParameters: do
+				- $letters(5)
+				- if type(hiddenIn) == "table"
+					$Choice(...hiddenIn)
+				else
+					if hiddenIn
+						$Choice($hiddenIn)
+					else
+						$Choice(triangle)
+					end
+				end
+				- $Range(1, 100)
+			end
+			get: macro(a1, r, l, rightPos, x, letters, hiddenIn, shuffleSeed)
+				let L0, L1, L2, L3, L4 = $letters
+				let tri = $ makeHiddenSumTriangle(hiddenIn, L0, L1, L2, L3, L4)
+				let A = $tri.t1
+				let B = $tri.t2
+				let C = $tri.t3
+				let a2 = $empty
+				let a3 = $empty
+				let premise = $empty
+				let hys0 = $Table()
+				let targetName = $empty
+				let targetValue = $empty
+				let steps = $Table()
+				if tri.mode == "plain"
+					let x2 = $empty
+					let v = $empty
+					let rightAtA = $false
+					let rightAtC = $false
+					if rightSought
+						set x2 = $ (20 + 60*r/100)
+						set x2 = $ (x2 / precision).floor() * precision
+						if rightPos == 1
+							set a1 = $ x2
+							set a2 = $ 90-x2
+						else
+							set a1 = $ 90-x2
+							set a2 = $ x2
+						end
+						set a3 = 90
+					elseif rightGiven
+						set x2 = $ (20 + 60*r/100)
+						set x2 = $ (x2 / precision).floor() * precision
+						if isoscelesHidden
+							set x2 = 45
+						end
+						if rightPos == 1
+							set a1 = 90
+							set a2 = $ 90-x2
+							set rightAtA = $true
+						else
+							set a1 = $ 90-x2
+							set a2 = 90
+							set rightAtC = $true
+						end
+						set a3 = $ x2
+					elseif isoscelesHidden
+						set v = $ (a1 - 50) % 30 + 50
+						set v = $ (v / precision).floor() * precision
+						if v == 60
+							set v = 70
+						end
+						set v = $ (v / precision).floor() * precision
+						if rightPos == 1
+							set a1 = $ v
+							set a2 = $ 180-2*v
+						else
+							set a1 = $ 180-2*v
+							set a2 = $ v
+						end
+						set a3 = $ v
+					else
+						set a1 = $ (a1 / precision).floor() * precision
+						set a2 = $ ((20 + (140 - a1) * r/100)/precision).floor()*precision
+						set a3 = $ 180-a1-a2
+						if a1 == 90
+							set rightAtA = $true
+						elseif a2 == 90
+							set rightAtC = $true
+						end
+					end
+					set premise = do
+						if rightAtA
+							Soit $m($A$B$C) un triangle rectangle en $m($A)
+						elseif rightAtC
+							Soit $m($A$B$C) un triangle rectangle en $m($C)
+						else
+							Soit $m($A$B$C) un triangle
+						end
+					end
+					set hys0 = do
+						if rightAtA
+							- do
+								name: $A$C$B
+								value: $a2
+								type: angle
+							end
+						elseif rightAtC
+							- do
+								name: $B$A$C
+								value: $a1
+								type: angle
+							end
+						else
+							- do
+								name: $B$A$C
+								value: $a1
+								type: angle
+							end
+							- do
+								name: $A$C$B
+								value: $a2
+								type: angle
+							end
+						end
+					end
+					set targetName = $A$B$C
+					set targetValue = $a3
+					set steps = do
+						- $ solveSumAngles(A, B, C, a1, a3, a2)
+					end
+				elseif tri.mode == "right" or tri.mode == "iso45"
+					if rightSought or rightGiven or isoscelesHidden
+						raise The shape "$hiddenIn" hides the right angle\: the right and isosceles flags are useless with it.
+					end
+					if any
+						raise The shape "$hiddenIn" hides the right angle\: the any flag is useless with it.
+					end
+					if tri.mode == "iso45"
+						// the 45° is an exact value of the shape (square / right
+						// isosceles): never round it
+						set x = 45
+					else
+						set x = $ (x / precision).floor() * precision
+					end
+					let gHat = $empty
+					let gVal = $empty
+					let sHat = $empty
+					let sVal = $empty
+					let pos = $empty
+					let vA = $empty
+					let vC = $empty
+					if rightPos == 1
+						set gHat = $B$A$C
+						set gVal = $ x
+						set sHat = $A$C$B
+						set sVal = $ 90-x
+						set pos = 3
+						set vA = $ x
+						set vC = $ 90-x
+					else
+						set gHat = $A$C$B
+						set gVal = $ x
+						set sHat = $B$A$C
+						set sVal = $ 90-x
+						set pos = 1
+						set vA = $ 90-x
+						set vC = $ x
+					end
+					set premise = $tri.intro
+					set hys0 = do
+						- do
+							name: $gHat
+							value: $gVal
+							type: angle
+						end
+					end
+					set targetName = $sHat
+					set targetValue = $sVal
+					set steps = do
+						- $ solveSumAnglesSought(hat(B, A, C), hat(A, B, C), hat(A, C, B), pos, vA, 90, vC)
+					end
+				else
+					// parallelogram mode: the diagonal AC cuts the parallelogram
+					// into the triangle ABC — the angles are BAC (at A), ABC (at B,
+					// the angle of the parallelogram) and ACB (at C)
+					let rpX = $empty
+					let rbo = $empty
+					let tpos = $empty
+					if rightSought
+						// the vertex angle ABC is the sought right angle (the
+						// parallelogram is a rectangle)
+						set rpX = $ (20 + 60*r/100)
+						set rpX = $ (rpX / precision).floor() * precision
+						set a1 = $ rpX
+						set a2 = $ 90-rpX
+						set a3 = 90
+						set tpos = 2
+					elseif baseSought
+						// a base angle ACB is sought, given the other base angle
+						// BAC and the vertex angle ABC (the parallelogram is a
+						// rhombus / a square)
+						if square
+							set a1 = 45
+							set a2 = 90
+							set a3 = 45
+						elseif rhombus
+							set rbo = $ (x / precision).floor() * precision
+							set a1 = $ rbo
+							set a2 = $ 180-2*rbo
+							set a3 = $ rbo
+						else
+							set a1 = $ (a1 / precision).floor() * precision
+							set a2 = $ ((20 + (140 - a1) * r/100)/precision).floor()*precision
+							set a3 = $ 180-a1-a2
+						end
+						set tpos = 3
+					else
+						// the vertex angle ABC is sought (plain)
+						set a1 = $ (a1 / precision).floor() * precision
+						set a2 = $ ((20 + (140 - a1) * r/100)/precision).floor()*precision
+						set a3 = $ 180-a1-a2
+						set tpos = 2
+					end
+					set premise = $tri.intro
+					set targetValue = $a3
+					if tpos == 2
+						set hys0 = do
+							- do
+								name: $B$A$C
+								value: $a1
+								type: angle
+							end
+							- do
+								name: $A$C$B
+								value: $a2
+								type: angle
+							end
+						end
+						set targetName = $A$B$C
+						set steps = do
+							- $ solveSumAnglesSought(hat(B, A, C), hat(A, B, C), hat(A, C, B), 2, a1, a3, a2)
+						end
+					else
+						set hys0 = do
+							- do
+								name: $B$A$C
+								value: $a1
+								type: angle
+							end
+							- do
+								name: $A$B$C
+								value: $a2
+								type: angle
+							end
+						end
+						set targetName = $A$C$B
+						set steps = do
+							- $ solveSumAnglesSought(hat(B, A, C), hat(A, B, C), hat(A, C, B), 3, a1, a2, a3)
+						end
+					end
+				end
+				let hys = $ shuffleList(hys0, shuffleSeed)
+				@Question(demonstration)
+					unit: °
+					premise: $premise
+					hypotheses: $hys
+					target: do
+						name: $targetName
+						type: angle
+						value: $targetValue
+					end
+					letters: $letters
+					steps: do
+						if alt
+							- do
+								type: sentence
+								- $m($A$B$C) est un triangle.
+								- D'après la propriété de la somme des angles,
+							end
+						end
+						...steps
+					end
+					id: $a1-$r-$l-$rightPos-$x-$(repr(letters))-$hiddenIn-$shuffleSeed
+				end
+			end
+		end
+	end
+end
+
+/*
+Generate a sum of the angles proof on an equilateral triangle\: no angle is given, one of the three is asked (the equilateral fact alone gives the 60°).
+*/
+SumAnglesTriangleEquilateral: macro()
+	@QuestionFactory
+		parameters: do
+			- $Choice(1, 2, 3)
+		end
+		hyperParameters: do
+			- $letters(3)
+			- $Range(1, 100)
+		end
+		get: macro(p, letters, shuffleSeed)
+			let A, B, C = $letters
+			let given = $empty
+			let missing = $empty
+			let third = $empty
+			let targetName = $empty
+			if p == 1
+				set targetName = $B$A$C
+				set given = $hat($A, $B, $C)
+				set missing = $hat($B, $A, $C)
+				set third = $hat($A, $C, $B)
+			elseif p == 2
+				set targetName = $A$B$C
+				set given = $hat($B, $A, $C)
+				set missing = $hat($A, $B, $C)
+				set third = $hat($A, $C, $B)
+			else
+				set targetName = $A$C$B
+				set given = $hat($B, $A, $C)
+				set missing = $hat($A, $C, $B)
+				set third = $hat($A, $B, $C)
+			end
+
+			@Question(demonstration)
+				unit: °
+				premise: Soit $m($A$B$C) un triangle équilatéral
+				hypotheses: $Table()
+				target: do
+					name: $targetName
+					type: angle
+					value: 60
+				end
+				letters: $letters
+				steps: do
+					- $ solveSumAnglesEquilateral(given, missing, third)
+				end
+				id: $p-$(repr(letters))-$shuffleSeed
+			end
+		end
+	end
+end

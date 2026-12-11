@@ -1,0 +1,26 @@
+/*
+This file is part of CQFD - A Plume🪶 exercice generator
+
+Copyright © Erwan Barbedor
+Licensed under the MIT License — see LICENSE for details.
+*/
+
+// A value domain of `size` elements indexed 0..size-1, accessed via get(i).
+ref Parameter: macro(Number size: 1, get:, type: any)
+	if size <= 0 or size != Number.floor(size)
+		raise Size must be a positive integer.
+	end
+	cls: $Parameter
+	valueType: $type // Should be any value ; convention for questionFactory generator
+	type: Parameter
+	size: $size
+	get: macro(i)
+		if i > size
+			raise Parameter size exceeded ($i > $size).
+		end
+		return $ get(i)
+	end
+	getSize: macro()
+		$self.size
+	end
+end

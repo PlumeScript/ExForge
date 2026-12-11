@@ -1,0 +1,13 @@
+/*
+This file is part of CQFD - A Plume🪶 exercice generator
+
+Copyright © Erwan Barbedor
+Licensed under the MIT License — see LICENSE for details.
+*/
+
+ref Renderer: macro(name, ...classMethod)
+	cls: $Renderer
+	name: $name
+	type: renderer
+	...classMethod
+end

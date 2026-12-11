@@ -19,9 +19,10 @@ let m = macro(x) $pages.formula($x, processor: ascii)
 
 /*
 Generate a Chasles relation proof in a plain triangle\: a side is split into two parts at a point $code(I) of its segment (both parts given), and the whole side is asked — the student rebuilds it by adding the two parts, no theorem involved.$newline
-The plain triangle version of the $code(PythagoreaChaslesFirst/Last) wrappers.
+The plain triangle version of the $code(PythagoreaChaslesFirst/Last) wrappers.$newline
+$code(\0?right) makes the triangle a right one\: the premise says « triangle rectangle en $code(C) », like the Pythagorean exercises — the proof stays the single Chasles relation, the right angle only lures the student towards Pythagoras.
 */
-TriangleChaslesFirst: macro(approx:, unit:\s, ?easy, ?medium)
+TriangleChaslesFirst: macro(approx:, unit:\s, ?easy, ?medium, ?right)
 	@QuestionFactory
 		parameters: do
 			if easy
@@ -48,6 +49,14 @@ TriangleChaslesFirst: macro(approx:, unit:\s, ?easy, ?medium)
 				return $empty
 			end
 			let A, B, C, I = $letters
+			// ?right states a right angle at C in the premise (the split side
+			// [AB] stays untouched, so the proof is unchanged)
+			let rightTag = ""
+			let prem = Soit $m($A$B$C) un triangle, $m($I in [$A$B])
+			if right
+				set rightTag = "-right"
+				set prem = Soit $m($A$B$C) un triangle rectangle en $m($C), $m($I in [$A$B])
+			end
 			let hys0 = do
 				- do
 					name: $A$I
@@ -64,7 +73,7 @@ TriangleChaslesFirst: macro(approx:, unit:\s, ?easy, ?medium)
 			return @Question(demonstration)
 				unit: $unit
 				approx: $approx
-				premise: Soit $m($A$B$C) un triangle, $m($I in [$A$B])
+				premise: $prem
 				hypotheses: $hys
 				target: do
 					name: $A$B
@@ -89,7 +98,7 @@ TriangleChaslesFirst: macro(approx:, unit:\s, ?easy, ?medium)
 						end
 					end
 				end
-				id: $whole-$pos-$(repr(letters))-$unit-$shuffleSeed
+				id: $whole-$pos-$(repr(letters))-$unit-$shuffleSeed$rightTag
 			end
 		end
 	end
@@ -97,9 +106,10 @@ end
 
 /*
 Generate a Chasles relation proof in a plain triangle\: the whole side is given and split at a point $code(I)\: the sought length is the remaining part — the student takes the difference between the whole and the given part, no theorem involved.$newline
-The plain triangle version of the $code(PythagoreaChaslesFirst/Last) wrappers.
+The plain triangle version of the $code(PythagoreaChaslesFirst/Last) wrappers.$newline
+$code(\0?right) makes the triangle a right one\: the premise says « triangle rectangle en $code(C) », like the Pythagorean exercises — the proof stays the single Chasles relation, the right angle only lures the student towards Pythagoras.
 */
-TriangleChaslesLast: macro(approx:, unit:\s, ?easy, ?medium)
+TriangleChaslesLast: macro(approx:, unit:\s, ?easy, ?medium, ?right)
 	@QuestionFactory
 		parameters: do
 			if easy
@@ -126,6 +136,14 @@ TriangleChaslesLast: macro(approx:, unit:\s, ?easy, ?medium)
 				return $empty
 			end
 			let A, B, C, I = $letters
+			// ?right states a right angle at C in the premise (the split side
+			// [AB] stays untouched, so the proof is unchanged)
+			let rightTag = ""
+			let prem = Soit $m($A$B$C) un triangle, $m($I in [$A$B])
+			if right
+				set rightTag = "-right"
+				set prem = Soit $m($A$B$C) un triangle rectangle en $m($C), $m($I in [$A$B])
+			end
 			let hys0 = do
 				- do
 					name: $A$B
@@ -142,7 +160,7 @@ TriangleChaslesLast: macro(approx:, unit:\s, ?easy, ?medium)
 			return @Question(demonstration)
 				unit: $unit
 				approx: $approx
-				premise: Soit $m($A$B$C) un triangle, $m($I in [$A$B])
+				premise: $prem
 				hypotheses: $hys
 				target: do
 					name: $I$B
@@ -167,7 +185,7 @@ TriangleChaslesLast: macro(approx:, unit:\s, ?easy, ?medium)
 						end
 					end
 				end
-				id: $whole-$pos-$(repr(letters))-$unit-$shuffleSeed
+				id: $whole-$pos-$(repr(letters))-$unit-$shuffleSeed$rightTag
 			end
 		end
 	end

@@ -1,0 +1,17 @@
+// Probe rendu — TriangleChasles ?right (NE PAS commiter, cf. RULE)
+// Piège: `$q.render("…")` en mode atome garde les guillemets (pow-deprecation-fixes.md)
+// → passer par `run $`.
+use cqfd
+
+let TC1 = $generator.geoprob.TriangleChaslesFirst
+let TC2 = $generator.geoprob.TriangleChaslesLast
+
+let q = $TC1(right: 1).getUntilValid(0).result
+run $ print("INSTR: " .. String(q.render("instruction")))
+run $ print("SOL: " .. String(q.render("solution")))
+run $ print("SHORT: " .. String(q.render("solutionShort")))
+
+let p = $TC2(right: 1).getUntilValid(0).result
+run $ print("INSTR2: " .. String(p.render("instruction")))
+
+run $ print("RENDER-DONE")

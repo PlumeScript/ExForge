@@ -1,0 +1,318 @@
+/*
+This file is part of CQFD - A Plume🪶 exercice generator
+
+Copyright © Erwan Barbedor
+Licensed under the MIT License — see LICENSE for details.
+*/
+
+let Question from $import(../../../core/cls/question)
+let QuestionFactory from $import(../../../core/cls/questionFactory)
+let Range from $import(../../../core/parameters/range)
+
+let letters from $import(../../geo/utils)
+
+let pages = $import(pages) // Should be in render
+let m = macro(x) $pages.formula($x, processor: ascii)
+
+let hat, solveSumAnglesSought from $import(./utils)
+let shuffleList from $import(../utils)
+
+/*
+Turn a $code(SumAnglesTriangle) question into a yes/no one\: the same exercise, but the question asks whether the triangle is right-angled — the answer is given by the computed missing angle.$newline
+$posParam(Generator, sourceGenerator, 1) the source question generator — a plain triangle\: $code(SumAnglesTriangle(\0?rightSought)) yields the yes answer, $code(SumAnglesTriangle(\0?any)) the no answer.$newline
+A statement that already says the answer — a right angle in the premise or in the hypotheses, or two equal given angles (a visible isosceles triangle) — is rejected.
+*/
+SumAnglesTriangleRectangleEnigm: macro(sourceGenerator)
+	@QuestionFactory
+		parameters: do
+			- $sourceGenerator
+		end
+		validate: macro(source)
+			// a right angle in the statement, or two equal given angles
+			// (visible isosceles), makes the question trivial: the answer
+			// must come from the computed angle
+			if String.contains(source.premise, "rectangle")
+				return $false
+			end
+			let values = $Table()
+			for h in source.hypotheses
+				run $ Table.append(values, h.value)
+			end
+			for i in seq(len(values))
+				if values[i] == 90
+					return $false
+				end
+				for j in seq(i+1, len(values))
+					if values[i] == values[j]
+						return $false
+					end
+				end
+			end
+			return $ true
+		end
+		get: macro(source)
+			let A, B, C = $source.letters
+			let conclusion = $empty
+			if source.target.value == 90
+				set conclusion = Le triangle $A$B$C est rectangle.
+			else
+				set conclusion = Le triangle $A$B$C n'est pas rectangle.
+			end
+			@Question(demonstration)
+				unit: $source.unit
+				premise: $source.premise
+				hypotheses: $source.hypotheses
+				target: $source.target
+				letters: $source.letters
+				note: Le triangle $A$B$C est-il rectangle\s?
+				steps: do
+					...source.steps
+					- do
+						type: sentence
+						- $conclusion
+					end
+				end
+				id: $source.id
+			end
+		end
+	end
+end
+
+/*
+Turn a $code(SumAnglesTriangle) question into a yes/no one\: the same exercise, but the question asks whether the triangle is isosceles — the answer is given by the computed missing angle.$newline
+$posParam(Generator, sourceGenerator, 1) the source question generator — a plain triangle\: the yes answer comes from a third angle equal to one of the two given ones, e.g. $code(SumAnglesTriangle(\0?isoscelesHidden)); $code(SumAnglesTriangle(\0?any)) yields the no answer.$newline
+A statement that already says the answer — an isosceles (or equilateral) triangle in the premise, or two equal given angles — is rejected.
+*/
+SumAnglesTriangleIsoscelesEnigm: macro(sourceGenerator)
+	@QuestionFactory
+		parameters: do
+			- $sourceGenerator
+		end
+		validate: macro(source)
+			// a visible isosceles triangle (stated in the premise, or by
+			// two equal given angles) makes the question trivial: the answer
+			// must come from the computed angle
+			if String.contains(source.premise, "isocèle")
+				return $false
+			end
+			if String.contains(source.premise, "équilatéral")
+				return $false
+			end
+			let values = $Table()
+			for h in source.hypotheses
+				run $ Table.append(values, h.value)
+			end
+			for i in seq(len(values))
+				for j in seq(i+1, len(values))
+					if values[i] == values[j]
+						return $false
+					end
+				end
+			end
+			return $ true
+		end
+		get: macro(source)
+			let A, B, C = $source.letters
+			let values = $Table()
+			for h in source.hypotheses
+				run $ Table.append(values, h.value)
+			end
+			run $ Table.append(values, source.target.value)
+			let isIso = $false
+			for i in seq(len(values))
+				for j in seq(i+1, len(values))
+					if values[i] == values[j]
+						set isIso = $true
+					end
+				end
+			end
+			let conclusion = $empty
+			if isIso
+				set conclusion = Le triangle $A$B$C est isocèle.
+			else
+				set conclusion = Le triangle $A$B$C n'est pas isocèle.
+			end
+			@Question(demonstration)
+				unit: $source.unit
+				premise: $source.premise
+				hypotheses: $source.hypotheses
+				target: $source.target
+				letters: $source.letters
+				note: Le triangle $A$B$C est-il isocèle\s?
+				steps: do
+					...source.steps
+					- do
+						type: sentence
+						- $conclusion
+					end
+				end
+				id: $source.id
+			end
+		end
+	end
+end
+
+// The three parallelogram enigmas: each wraps a sumangles question on the
+// triangle cut by a diagonal of the parallelogram ABCD and turns it into a
+// yes/no one — the student does exactly the computation of the source, and
+// the answer (is the parallelogram a rectangle / a rhombus / a square) is
+// given by the computed angle.
+
+/*
+Turn a sumangles question on the diagonal triangle of a parallelogram into a yes/no one\: the same exercise, but the question asks whether the parallelogram is a rectangle — the answer is given by the computed angle (a parallelogram is a rectangle iff the sought angle, an angle of the parallelogram, is right).$newline
+$posParam(Generator, sourceGenerator, 1) the source question generator — a parallelogram triangle with the vertex angle sought\: $code(SumAnglesTriangle(hiddenIn\: parallelogram\, \0?rightSought)) yields the yes answer, $code(SumAnglesTriangle(hiddenIn\: parallelogram\, \0?any)) the no answer.
+*/
+SumAnglesParallelogramRectangleEnigm: macro(sourceGenerator)
+	@QuestionFactory
+		parameters: do
+			- $sourceGenerator
+		end
+		validate: macro(source)
+			// the premise says "parallélogramme" (never "rectangle"), and the
+			// sought angle (an angle of the parallelogram) is the computed one
+			// — the answer always comes from the computation
+			return $ true
+		end
+		get: macro(source)
+			let A, B, C, D = $source.letters
+			let conclusion = $empty
+			if source.target.value == 90
+				set conclusion = Le parallélogramme $m($A$B$C$D) est un rectangle.
+			else
+				set conclusion = Le parallélogramme $m($A$B$C$D) n'est pas un rectangle.
+			end
+			@Question(demonstration)
+				unit: $source.unit
+				premise: $source.premise
+				hypotheses: $source.hypotheses
+				target: $source.target
+				letters: $source.letters
+				note: Le parallélogramme $m($A$B$C$D) est-il un rectangle\s?
+				steps: do
+					...source.steps
+					- do
+						type: sentence
+						- $conclusion
+					end
+				end
+				id: $source.id
+			end
+		end
+	end
+end
+
+/*
+Turn a sumangles question on the diagonal triangle of a parallelogram into a yes/no one\: the same exercise, but the question asks whether the parallelogram is a rhombus — the answer is given by the computed angle (a parallelogram is a rhombus iff the diagonal triangle is isosceles, i.e. the computed base angle equals the given one).$newline
+$posParam(Generator, sourceGenerator, 1) the source question generator — a parallelogram triangle with a base angle sought\: $code(SumAnglesTriangle(hiddenIn\: parallelogram\, \0?baseSought\, \0?rhombus)) yields the yes answer, $code(SumAnglesTriangle(hiddenIn\: parallelogram\, \0?baseSought)) the no answer.
+*/
+SumAnglesParallelogramLosangeEnigm: macro(sourceGenerator)
+	@QuestionFactory
+		parameters: do
+			- $sourceGenerator
+		end
+		validate: macro(source)
+			// the premise says "parallélogramme" (never "losange"), and the
+			// sought base angle is the computed one — the answer always comes
+			// from the computation
+			return $ true
+		end
+		get: macro(source)
+			let A, B, C, D = $source.letters
+			// the given base angle BAC (the sought one, ACB, is the target)
+			let bACname = $B$A$C
+			let bAC = $empty
+			for h in source.hypotheses
+				if h.name == bACname
+					set bAC = $h.value
+				end
+			end
+			let isRhombus = $false
+			if source.target.value == bAC
+				set isRhombus = $true
+			end
+			let conclusion = $empty
+			if isRhombus
+				set conclusion = Le parallélogramme $m($A$B$C$D) est un losange.
+			else
+				set conclusion = Le parallélogramme $m($A$B$C$D) n'est pas un losange.
+			end
+			@Question(demonstration)
+				unit: $source.unit
+				premise: $source.premise
+				hypotheses: $source.hypotheses
+				target: $source.target
+				letters: $source.letters
+				note: Le parallélogramme $m($A$B$C$D) est-il un losange\s?
+				steps: do
+					...source.steps
+					- do
+						type: sentence
+						- $conclusion
+					end
+				end
+				id: $source.id
+			end
+		end
+	end
+end
+
+/*
+Turn a sumangles question on the diagonal triangle of a parallelogram into a yes/no one\: the same exercise, but the question asks whether the parallelogram is a square — the answer is given by the computed angle (a parallelogram is a square iff the diagonal triangle is a 45°/45°/90° right isosceles triangle).$newline
+$posParam(Generator, sourceGenerator, 1) the source question generator — a parallelogram triangle with a base angle sought\: $code(SumAnglesTriangle(hiddenIn\: parallelogram\, \0?baseSought\, \0?square)) yields the yes answer, $code(SumAnglesTriangle(hiddenIn\: parallelogram\, \0?baseSought)) the no answer.
+*/
+SumAnglesParallelogramSquareEnigm: macro(sourceGenerator)
+	@QuestionFactory
+		parameters: do
+			- $sourceGenerator
+		end
+		validate: macro(source)
+			// the premise says "parallélogramme" (never "carré"), and the
+			// sought base angle is the computed one — the answer always comes
+			// from the computation
+			return $ true
+		end
+		get: macro(source)
+			let A, B, C, D = $source.letters
+			// the given base angle BAC and the given vertex angle ABC (the
+			// sought one, ACB, is the target)
+			let bACname = $B$A$C
+			let aBCname = $A$B$C
+			let bAC = $empty
+			let aBC = $empty
+			for h in source.hypotheses
+				if h.name == bACname
+					set bAC = $h.value
+				end
+				if h.name == aBCname
+					set aBC = $h.value
+				end
+			end
+			let isSquare = $false
+			if aBC == 90 and source.target.value == bAC
+				set isSquare = $true
+			end
+			let conclusion = $empty
+			if isSquare
+				set conclusion = Le parallélogramme $m($A$B$C$D) est un carré.
+			else
+				set conclusion = Le parallélogramme $m($A$B$C$D) n'est pas un carré.
+			end
+			@Question(demonstration)
+				unit: $source.unit
+				premise: $source.premise
+				hypotheses: $source.hypotheses
+				target: $source.target
+				letters: $source.letters
+				note: Le parallélogramme $m($A$B$C$D) est-il un carré\s?
+				steps: do
+					...source.steps
+					- do
+						type: sentence
+						- $conclusion
+					end
+				end
+				id: $source.id
+			end
+		end
+	end
+end

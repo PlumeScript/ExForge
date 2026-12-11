@@ -1,0 +1,157 @@
+use #rawNumbers
+
+use html, css
+use pages
+use .
+
+macro capitalize(String s)
+  $s.sub(1).upper()$s.sub(2, -1)
+end
+
+macro escapeHTML(String s)
+	$s.replace(&, &amp;).replace(<, &lt;).replace(>, &gt;).replace(", &quot;)
+end
+
+macro formatLine(line)
+	set line = $line.replace(```(.-)```, macro (x) $BlockCode($x),?rich)
+	set line = $line.replace(`(.-)`, macro (x) $code($x),?rich)
+	set line = $line.replace(%*%*(.-)%*%*, macro (x) $bold($x),?rich)
+	set line = $line.replace(%*(.-)%*, macro (x) $italic($x),?rich)
+	set line = $line.replace(\\n, \n)
+	return $line
+end
+
+let doclib = raw[
+	use html, pages
+	macro Param(typ, name, d)
+		@code
+			$typ $bold($name) ($d)
+		end
+	end
+	macro posParam(typ, name, pos)
+		@code
+			$typ $bold($name)\0[$pos]
+		end
+	end
+	macro ParamSet(name)
+		@A(href: #heading-$name)
+			$name
+		end
+	end
+	macro InfosList(...items)
+		@List(indent: 0, marker: arrow)
+			...items
+		end
+	end
+	let deprecated = $bold(Deprecated). $newline
+]end
+
+// Render every documentable key of an imported file (t) as a subsection.
+macro docTable(t, lib)
+	for name, elem in items(t)
+		if type(elem) != "table" or elem._?.public?
+			$ subsection(name, ?noNumbering)
+			let infos = $ plume.doc(elem)
+			if len(infos.doc) > 0
+				$glue
+				$eval($lib\n$infos.doc)
+			end
+
+			if type(elem) == "table" and elem._?.children?
+				$newpar
+				Children\:
+				@plume.Table.join(sep: \,\s)
+					for key, value in items(elem)
+						if key != "_"
+							- $code($key)
+						end
+					end
+				end
+				.
+			end
+		end
+	end
+end
+
+let version = v0.10.0
+
+@Document(filename: $os.Path(./doc), title: CQFD Documentation, pagination: 3)
+    @Style
+	   @Rule(:root)
+		   $("--page-margin-top"): 2cm
+		   $("--page-margin-bottom"): 2cm
+		   $("--page-margin-right"): 2cm
+		   $("--page-margin-left"): 2cm
+	   end
+	   @Rule(html)
+	      fontSize: 14pt
+	   end
+	   @Rule(h1\, a)
+        background: linear-gradient(20deg, #000, #ff0000 50%)
+        $("-webkit-background-clip"): text
+        $("-webkit-text-fill-color"): transparent
+		textDecoration: none
+      end
+    end
+	$vfill
+    @MainTitle
+		title: $image($os.Path(./cqfd_logo.svg)) Documentation
+		subtitle: $version
+	end
+    $vfill
+
+    @Header(?excludeFirst)
+      left: CQFD Documentation
+    end
+    
+    @Footer(?excludeFirst)
+      center: $version
+    end
+
+    $whitePage
+    $tableOfContents(title: Table of contents, depth: 2)
+    $newpage
+    
+    $chapter(Parameters)
+		for paremetersSet in os.Path("./core/parameters").getChildren()
+			$ section(capitalize(paremetersSet.getStem()))
+			for name, elem in items(paremetersSet.import())
+				if type(elem) == "macro"
+					$ subsection(name, ?noNumbering)
+					let infos = $ plume.doc(elem)
+					if len(infos.doc) > 0
+						  $glue
+						$eval($doclib\n$infos.doc)
+					end
+				end
+			end
+		end
+	
+	// $chapter(Generators)
+		for generator in os.Path("./generators").getChildren()
+			$ chapter(capitalize(generator.getStem()))
+			let source = $(generator / "init.plume").import()
+			if source.commondoc?
+				$eval($doclib\n$source.commondoc)
+			end
+			for subGenerator in generator.getChildren()
+				if subGenerator.isFile() and subGenerator.getStem() != "init" and subGenerator.getStem() != "utils"
+					$ section(subGenerator.getStem())
+					$ docTable(subGenerator.import(), doclib)
+				end
+			end
+			// Opt-in: the subgenerators key in the generator init activates the documentation
+			// of the generators nested in its subfolders (no side effect on the others).
+			// Only the top-level keys of the subfolder init (the generators) are documented:
+			// the helpers stay out of the doc, in the utils files of the subfolder (skipped).
+			if source.subgenerators?
+				for subFolder in generator.getChildren()
+					if subFolder.isDirectory()
+						let init = $(subFolder / "init.plume").import()
+						$ section(subFolder.getStem())
+						$ docTable(init, doclib)
+					end
+				end
+			end
+		end
+end

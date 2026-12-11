@@ -1,0 +1,33 @@
+/*
+This file is part of CQFD - A Plume🪶 exercice generator
+
+Copyright © Erwan Barbedor
+Licensed under the MIT License — see LICENSE for details.
+*/
+let Question from $import(../../core/cls/question)
+let QuestionFactory from $import(../../core/cls/questionFactory)
+
+...import(./calc)
+
+/*
+Invert a $code(Problem), the equation with its solution is shown, the answer is a statement.
+*/
+inv: macro(pb)
+	@QuestionFactory
+		parameters: $Table($pb)
+		get: macro(pb)
+			// legacy
+			if pb.renderClass != "problem"
+				@Question(invPb)
+					src: $pb
+					id: invPb-$pb.id
+				end
+			else
+				@Question(problemInv)
+					src: $pb
+					id: problemInv-$pb.id
+				end
+			end
+		end
+	end
+end

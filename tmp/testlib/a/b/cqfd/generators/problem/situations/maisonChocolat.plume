@@ -1,0 +1,585 @@
+/*
+This file is part of CQFD - A Plume🪶 exercice generator
+
+Copyright © Erwan Barbedor
+Licensed under the MIT License — see LICENSE for details.
+*/
+
+// Maison chocolat situations: a word problem drawn from a linear equation
+// with one missing letter (`lin`), or from a division a = bq+r / a = bd
+// (`div`), about a house built with chocolate bricks:
+//
+//   sign "+" : a*b + c*d = e    a, c the numbers of white (resp. dark)
+//                               bricks; b, d the weight of one white (resp.
+//                               dark) brick, in grams; e the total weight
+//                               of chocolate, in grams
+//   sign ""  : a*b = e          one chocolate only: a white bricks of b grams
+//
+// Without any weight (b and d missing), the equation counts the bricks
+// (a + c = e); with b missing and d known, a is the weight of the white
+// chocolate in grams (a + c*d = e). Sign "-" is never supported.
+//
+// The caller passes every letter (the missing one as its computed solution)
+// and `u` points at the letter the question asks for (1..5 = a,b,c,d,e).
+// `name` is a (Prénom, "m"|"f") pair or empty: the question is told in the
+// 1st person ("je construis… j'utilise… utilise-je…") or in the gendered
+// 3rd person ("Léa construit… Elle utilise… utilise-t-elle…").
+// The `trap` flag is supported on the bare product (a*b = e) only: the
+// dark chocolate is then drawn with arbitrary values (a count and a weight
+// per brick, seeded by the equation so the same question always tells the
+// same story) and set aside — a quantified distractor the answer ignores;
+// the two chocolates are presented in an alternating order (seeded), the
+// dark one first or last.
+// With the full equation, the sign "-" or any missing letter, the
+// configuration is invalid.
+// Returns a (instruction:, answer:) table, or the `invalid` table.
+
+let invalid = (invalid: $true)
+
+// "15" / "15,50" — a gram amount, french formatted (whole grams without
+// decimals, up to two decimals otherwise — a kitchen scale reads 15,50 g).
+macro g(x)
+	let r = $ x.round(digit: 2)
+	if String(r).contains(".") or String(r).contains(",")
+		$(Number.format(r, "%.2f", locale: "fr"))
+	else
+		$(Number.format(r, "%.0f", locale: "fr"))
+	end
+end
+
+// Display an exact decimal value the french way (the decimal quotient,
+// e.g. a weight or a price per brick): 3 → "3", 2.5 → "2,5",
+// 1.125 → "1,125". g() would round it (31/8 would show "3,88" instead of
+// "3,875") — it must not format a quotient.
+macro exact(x)
+	$(String(x).replace(".", ","))
+end
+
+// Display a euro amount the french way: 12 → "12", 1.3 → "1,30".
+macro euros(x)
+	let r = $ x.round(digit: 2)
+	if String(r).contains(".") or String(r).contains(",")
+		$(Number.format(r, "%.2f", locale: "fr"))
+	else
+		$(Number.format(r, "%.0f", locale: "fr"))
+	end
+end
+
+// "20 briques de chocolat blanc" / "20 briques de chocolat blanc de 15 g"
+// (weight 0 or empty: no weight — it is the unknown or the term is a bare
+// count).
+macro bricks(color, qty, weight)
+	let w = $ weight or 0
+	if w != 0
+		$qty briques de chocolat $color de $(g(w)) g
+	else
+		$qty briques de chocolat $color
+	end
+end
+
+// "des briques de chocolat blanc" / "des briques de chocolat blanc de 15 g"
+// (the quantity is the unknown).
+macro someBricks(color, weight)
+	let w = $ weight or 0
+	if w != 0
+		des briques de chocolat $color de $(g(w)) g
+	else
+		des briques de chocolat $color
+	end
+end
+
+// Value of a term: qty*weight with a weight, the value itself (a weight in
+// grams, or a bare count) without, 0 when the letter is missing.
+macro term(x, w)
+	if x and w
+		$(x * w)
+	elseif x
+		$(x)
+	else
+		0
+	end
+end
+
+lin: macro(a, b, sign, c, d, e, u, name:, ?trap)
+	// Normalize the sign (the "hole" caller passes it empty for the "*"
+	// label); "-" and any other label are unsupported.
+	set sign = $ sign or ""
+	if sign != "+" and sign != ""
+		return $invalid
+	end
+	// The trap (the dark chocolate set aside, mentioned without any number)
+	// is a distractor of the bare product only: with the full equation
+	// a*b + c*d = e the total would change.
+	if trap and sign != ""
+		return $invalid
+	end
+	// The bare product a*b = e has one term only: the second chocolate
+	// (c, d) must be missing.
+	if sign == "" and (c or d)
+		return $invalid
+	end
+
+	// a counts the bricks, except when b is missing and d known: then a is
+	// the weight of the white chocolate, in grams. c always counts bricks.
+	let aCount = $ (b or not d)
+	if (aCount and a and a.floor() != a) or (c and c.floor() != c)
+		return $invalid
+	end
+	// wide bounds (relaxed 2026-10: the situation accepts the caller's drawn
+	// numbers — variety over realism); a as a weight stays < 1 kg
+	if (aCount and a and (a < 2 or a > 9999)) or (not aCount and (not a or a <= 0 or a > 1000))
+		return $invalid
+	end
+	if c and (c < 2 or c > 9999)
+		return $invalid
+	end
+	if (b and (b <= 0 or b > 1000)) or (d and (d <= 0 or d > 1000))
+		return $invalid
+	end
+	if not e or e <= 0
+		return $invalid
+	end
+
+	// Which letters must be known for the question to be solvable.
+	if u == 1
+		// a missing: a*b + c*d = e (b, d), a + c*d = e (d only — a the
+		// white weight), a + c = e (neither — counting) or a*b = e (b).
+		if not a or (b and c and not d) or (not c and d) or (not b and not c)
+			return $invalid
+		end
+	elseif u == 2
+		// b missing: a*b + c*d = e (c, d) or a*b = e.
+		if not a or not b or (c and not d) or (not c and d)
+			return $invalid
+		end
+	elseif u == 3
+		// c missing: a*b + c*d = e (b, d), a + c*d = e (d only — a the
+		// white weight) or a + c = e (neither — counting).
+		if not a or not c or (b and not d)
+			return $invalid
+		end
+	elseif u == 4
+		// d missing: a*b + c*d = e (b) or a + c*d = e (a the white weight).
+		if not a or not c or not d
+			return $invalid
+		end
+	elseif u == 5
+		// e missing: both terms complete, or a*b = e (c missing).
+		if not a
+			return $invalid
+		end
+		if c
+			if b and not d
+				return $invalid
+			end
+		else
+			if d or not b
+				return $invalid
+			end
+		end
+	else
+		return $invalid
+	end
+
+	// The speaker: 1st person when name is empty; otherwise the (Prénom,
+	// gender) pair — "Marc construit", "Il utilise", "utilise-t-il", "il a
+	// mis de côté" / "Léa construit", "Elle utilise", "utilise-t-elle",
+	// "elle a mis de côté" / "Je construis", "J'utilise", "utilise-je",
+	// "j'ai mis de côté".
+	let who = if name and name[1]
+		do
+			intro: $name[1] construit une maison en chocolat
+			uses: $ (name[2] == "f" and "Elle utilise" or "Il utilise")
+			usesLow: $ (name[2] == "f" and "elle utilise" or "il utilise")
+			qUses: $ (name[2] == "f" and "utilise-t-elle" or "utilise-t-il")
+			also: $ (name[2] == "f" and "elle a mis de côté" or "il a mis de côté")
+			alsoCap: $ (name[2] == "f" and "Elle a mis de côté" or "Il a mis de côté")
+		end
+	else
+		do
+			intro: Je construis une maison en chocolat
+			uses: J'utilise
+			usesLow: j'utilise
+			qUses: utilise-je
+			also: j'ai mis de côté
+			alsoCap: J'ai mis de côté
+		end
+	end
+
+	// The caller passes a consistent equation (the missing letter is its
+	// computed solution): check it, rounded to the cent.
+	let lhs = $ term(a, b) + term(c, d)
+	if (lhs * 100).round() != (e * 100).round()
+		return $invalid
+	end
+
+	if c
+		if b
+			if d
+				// a*b + c*d = e — both terms weighted (bricks x weight).
+				return if u == 1
+					instruction: do
+						$(who.intro).\s
+						$(who.uses) $(someBricks("blanc", b)) et $(bricks("noir", c, d)), pour $(g(e)) g de chocolat au total.\s
+						Combien de briques de chocolat blanc $(who.qUses) ?
+					end
+					answer: $(who.uses) $(g(a)) briques de chocolat blanc.
+				elseif u == 2
+					instruction: do
+						$(who.intro).\s
+						$(who.uses) $(bricks("blanc", a, 0)) et $(bricks("noir", c, d)), pour $(g(e)) g de chocolat au total.\s
+						Combien pèse une brique de chocolat blanc ?
+					end
+					answer: Une brique de chocolat blanc pèse $(g(b)) g.
+				elseif u == 3
+					instruction: do
+						$(who.intro).\s
+						$(who.uses) $(bricks("blanc", a, b)) et $(someBricks("noir", d)), pour $(g(e)) g de chocolat au total.\s
+						Combien de briques de chocolat noir $(who.qUses) ?
+					end
+					answer: $(who.uses) $(g(c)) briques de chocolat noir.
+				elseif u == 4
+					instruction: do
+						$(who.intro).\s
+						$(who.uses) $(bricks("blanc", a, b)) et $(bricks("noir", c, 0)), pour $(g(e)) g de chocolat au total.\s
+						Combien pèse une brique de chocolat noir ?
+					end
+					answer: Une brique de chocolat noir pèse $(g(d)) g.
+				else
+					instruction: do
+						$(who.intro).\s
+						$(who.uses) $(bricks("blanc", a, b)) et $(bricks("noir", c, d)).\s
+						Combien de grammes $(who.qUses) au total ?
+					end
+					answer: $(who.uses) $(g(e)) g de chocolat au total.
+				end
+			else
+				// a*b + c = e — the dark term has no weight: unsolvable.
+				return $invalid
+			end
+		else
+			if d
+				// a + c*d = e — b missing: a is the weight of the white
+				// chocolate, in grams.
+				return if u == 1
+					instruction: do
+						$(who.intro).\s
+						$(who.uses) du chocolat blanc et $(bricks("noir", c, d)), pour $(g(e)) g de chocolat au total.\s
+						Combien pèse le chocolat blanc ?
+					end
+					answer: Le chocolat blanc pèse $(g(a)) g.
+				elseif u == 3
+					instruction: do
+						$(who.intro).\s
+						$(who.uses) $(g(a)) g de chocolat blanc et $(someBricks("noir", d)), pour $(g(e)) g de chocolat au total.\s
+						Combien de briques de chocolat noir $(who.qUses) ?
+					end
+					answer: $(who.uses) $(g(c)) briques de chocolat noir.
+				elseif u == 4
+					instruction: do
+						$(who.intro).\s
+						$(who.uses) $(g(a)) g de chocolat blanc et $(bricks("noir", c, 0)), pour $(g(e)) g de chocolat au total.\s
+						Combien pèse une brique de chocolat noir ?
+					end
+					answer: Une brique de chocolat noir pèse $(g(d)) g.
+				else
+					instruction: do
+						$(who.intro).\s
+						$(who.uses) $(g(a)) g de chocolat blanc et $(bricks("noir", c, d)).\s
+						Combien de grammes $(who.qUses) au total ?
+					end
+					answer: $(who.uses) $(g(e)) g de chocolat au total.
+				end
+			else
+				// a + c = e — no weight anywhere: the bricks are counted.
+				// The house has only two brick kinds (white and dark): the
+				// "le reste" makes the two-way split explicit (otherwise
+				// other kinds of bricks would fit the statement).
+				return if u == 1
+					instruction: do
+						$(who.intro).\s
+						$(who.uses) $(g(e)) briques, dont $(g(c)) de chocolat noir et le reste de chocolat blanc.\s
+						Combien de briques de chocolat blanc $(who.qUses) ?
+					end
+					answer: $(who.uses) $(g(a)) briques de chocolat blanc.
+				elseif u == 3
+					instruction: do
+						$(who.intro).\s
+						$(who.uses) $(g(e)) briques, dont $(g(a)) de chocolat blanc et le reste de chocolat noir.\s
+						Combien de briques de chocolat noir $(who.qUses) ?
+					end
+					answer: $(who.uses) $(g(c)) briques de chocolat noir.
+				else
+					instruction: do
+						$(who.intro).\s
+						$(who.uses) $(bricks("blanc", a, 0)) et $(bricks("noir", c, 0)).\s
+						Combien de briques $(who.qUses) au total ?
+					end
+					answer: $(who.uses) $(g(e)) briques au total.
+				end
+			end
+		end
+	else
+		// a*b = e — one chocolate only. With the trap, the dark chocolate
+		// is drawn with arbitrary values (a count and a weight per brick,
+		// seeded by the equation) and set aside: a quantified distractor
+		// the answer ignores (the total and the question are scoped to the
+		// white chocolate). The two chocolates are presented in an
+		// alternating order (seeded, `swap`): the dark one first or last,
+		// so the relevant term never stays in the same place.
+		let swap = 0
+		if trap
+			let seed = $ (a * 100).round() * 1000000000 + (b * 100).round() * 1000000 + (e * 100).round()
+			let random = $Random($(seed))
+			set c = $ random(2, 20)
+			set d = $ random(5, 99)
+			set swap = $ random(0, 1)
+		end
+		return if u == 1
+			instruction: do
+				$(who.intro).\s
+				if trap and swap == 1
+					$(who.alsoCap) $(bricks("noir", c, d)) ; $(who.usesLow) $(someBricks("blanc", b)), pour un total de $(g(e)) g de chocolat blanc.\s
+				else
+					$(who.uses) $(someBricks("blanc", b)), pour un total de $(g(e)) g de chocolat blanc
+					if trap
+						\s; $(who.also) $(bricks("noir", c, d))
+					end
+					.\s
+				end
+				Combien de briques de chocolat blanc $(who.qUses) ?
+			end
+			answer: $(who.uses) $(g(a)) briques de chocolat blanc.
+		elseif u == 2
+			instruction: do
+				$(who.intro).\s
+				if trap and swap == 1
+					$(who.alsoCap) $(bricks("noir", c, d)) ; $(who.usesLow) $(bricks("blanc", a, 0)), pour un total de $(g(e)) g de chocolat blanc.\s
+				else
+					$(who.uses) $(bricks("blanc", a, 0)), pour un total de $(g(e)) g de chocolat blanc
+					if trap
+						\s; $(who.also) $(bricks("noir", c, d))
+					end
+					.\s
+				end
+				Combien pèse une brique de chocolat blanc ?
+			end
+			answer: Une brique de chocolat blanc pèse $(g(b)) g.
+		elseif u == 5
+			instruction: do
+				$(who.intro).\s
+				if trap and swap == 1
+					$(who.alsoCap) $(bricks("noir", c, d)) ; $(who.usesLow) $(bricks("blanc", a, b)).\s
+				else
+					$(who.uses) $(bricks("blanc", a, b))
+					if trap
+						\s; $(who.also) $(bricks("noir", c, d))
+					end
+					.\s
+				end
+				Combien de chocolat blanc $(who.qUses) ?
+			end
+			answer: $(who.uses) $(g(e)) g de chocolat blanc.
+		end
+	end
+
+	// Fallback: every (sign, u) combination is handled or rejected above —
+	// keep the explicit exit.
+	return $invalid
+end
+
+// a = bq + r (euclidean division: a white bricks spread over b house
+// sections — q the bricks per section, r the remainder) or a = bd
+// (decimal division: d the quotient — exact, or rounded to a tenth when
+// ?aprx). The caller passes every value, the missing ones empty: d truthy
+// tells the decimal story, d empty the euclidean one.
+//
+// The decimal story has two variants, chosen by ?alt (only when ?aprx is
+// missing, which keeps the price story for a rounded quotient):
+//   weight: a the grams of white chocolate used for b white bricks —
+//           "quel est le poids d'une brique ?" (d grams per brick)
+//   price : a the euros paid for b white bricks —
+//           "quel est le prix d'une brique ?" (d euros per brick)
+// ?trap adds a quantified distractor that makes the statement read like
+// the other story (a total weight of 100 g per brick on the euclidean and
+// the price stories, a cost of 20 €/kg of white chocolate on the weight
+// story) — derived from a and b, never a term of the equation. ?aprx marks
+// the quotient rounded to a tenth (recurring decimal): the answer is then
+// "environ …".
+// Returns a (instruction:, answer:) table, or the `invalid` table.
+
+div: macro(a, b, q, r, d, name:, ?trap, ?aprx, ?alt)
+	// The speaker: 1st person when name is empty; otherwise the (Prénom,
+	// gender) pair — "Léa construit", "Elle utilise", "Elle a payé",
+	// "Cela lui coûte" / "Je construis", "J'utilise", "J'ai payé",
+	// "Cela me coûte".
+	let who = if name and name[1]
+		do
+			intro: $name[1] construit une maison en chocolat
+			uses: $ (name[2] == "f" and "Elle utilise" or "Il utilise")
+			paid: $ (name[2] == "f" and "Elle a payé" or "Il a payé")
+			cost: Cela lui coûte
+		end
+	else
+		do
+			intro: Je construis une maison en chocolat
+			uses: J'utilise
+			paid: J'ai payé
+			cost: Cela me coûte
+		end
+	end
+
+	// a and b are the two values the statement always shows: without
+	// them there is no problem.
+	if not a or not b
+		return $invalid
+	end
+
+	if d
+		// d is a weight or a price per brick: 0 or less is not a division
+		// problem (it would also slip past the equation check below, which
+		// aprx disables).
+		if d <= 0
+			return $invalid
+		end
+		// The statement shows a and b: the quotient d must satisfy a = bd
+		// (checked to the cent, like lin). With aprx the caller passes a
+		// quotient rounded to a tenth (recurring decimal) — no check.
+		if not aprx and (b * d * 100).round() != (a * 100).round()
+			return $invalid
+		end
+		// plausibility: a is a bar of white chocolate (2..100 g) or a
+		// plausible order (2..100 €); b a small number of white bricks
+		// (2..10) — the quotient then stays under 50 g/€ per brick.
+		if a < 2 or a > 100 or b < 2 or b > 10
+			return $invalid
+		end
+		// b is a count of bricks.
+		if b.floor() != b
+			return $invalid
+		end
+		// The weight variant is the exact-quotient story: ?alt selects it,
+		// ?aprx keeps the price story. (Not a same-named local: in a do
+		// block `let alt = $alt and …` shadows the parameter with itself.)
+		let w = $ alt and not aprx
+		if trap
+			// The distractor (the cost of the white chocolate — a grams at
+			// 20 €/kg) is never a term of the equation a = bd: it equals a
+			// never, a/b only if b = 50 (out of range), b only if a = 50·b
+			// — reject that one configuration.
+			let cost = $ a * 0.02
+			if cost == a or cost == b or cost == d
+				return $invalid
+			end
+		end
+		return do
+			instruction: do
+				if w
+					$(who.intro).\s
+					$(who.uses) $a g de chocolat blanc pour $b briques blanches.\s
+					if trap
+						$(who.cost) $(euros(a*0.02)) €.\s
+					end
+					Quel est le poids d'une brique ?
+				else
+					$(who.intro).\s
+					$(who.paid) $a € pour $b briques de chocolat blanc
+					if trap
+						, soit $(g(100*b)) g de chocolat
+					end
+					.\s
+					Quel est le prix d'une brique ?
+				end
+			end
+			answer: do
+				if w
+					// The quotient is displayed exact: g() would round it
+					// (31/8 would show "3,88 g" instead of "3,875 g").
+					Une brique pèse\s
+					if aprx
+						environ\s
+					end
+					$(exact(d)) g.
+				else
+					// The quotient is displayed exact: g() would round it
+					// (7/8 would show "0,88 €" instead of "0,875 €").
+					Le prix d'une brique est
+					if aprx
+						\sd'environ $(exact(d)) €.
+					else
+						\sde $(exact(d)) €.
+					end
+				end
+			end
+		end
+	else
+		// q and r are the answer(s): without them the problem has none
+		// (the caller always passes them — q = a div b, r = a mod b).
+		if not q or not r
+			return $invalid
+		end
+		// Counts are integers where expected.
+		if a.floor() != a or b.floor() != b or q.floor() != q or r.floor() != r
+			return $invalid
+		end
+		// plausibility: a house of 10..60 white bricks spread over 2..10
+		// sections (a bigger house is not a house, it is a factory; a
+		// repartition of 4 bricks over 2 sections is a trivial split).
+		if a < 10 or a > 60 or b < 2 or b > 10
+			return $invalid
+		end
+		// q >= 2: one brick per section would not be a repartition.
+		if q < 2
+			return $invalid
+		end
+		// Euclidean division: a = bq + r with 0 <= r < b — with r >= b the
+		// repartition is not maximal and the question admits another answer.
+		if a != b * q + r or r < 0 or r >= b
+			return $invalid
+		end
+		return do
+			instruction: do
+				$(who.intro).\s
+				$(who.uses) $a briques de chocolat blanc
+				if trap
+					, soit $(g(100*a)) g de chocolat
+				end
+				, à répartir équitablement en $b sections de la maison ;\s
+				if alt
+					combien y a-t-il de briques par section ?
+				else
+					combien de briques ne pourront pas être posées sur une section ?
+				end
+			end
+			answer: do
+				if alt
+					Il y aura $q briques par section
+					if r > 0
+						\s(mais il en restera\s
+						if r == 1
+							1 non posée).
+						else
+							$r non posées).
+						end
+					else
+						.
+					end
+				else
+					if r > 0
+						Il y aura\s
+						if r == 1
+							1 brique non posée.
+						else
+							$r briques non posées.
+						end
+					else
+						Toutes les briques seront posées.
+					end
+				end
+			end
+		end
+	end
+
+	// Fallback: both branches return above — keep the explicit exit.
+	return $invalid
+end

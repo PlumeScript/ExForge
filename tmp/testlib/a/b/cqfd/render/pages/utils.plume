@@ -1,0 +1,244 @@
+/*
+This file is part of CQFD - A Plume🪶 exercice generator
+
+Copyright © Erwan Barbedor
+Licensed under the MIT License — see LICENSE for details.
+*/
+
+use pages
+let Table = $plume.Table
+
+let s from $import(../../core/utils/expression)
+
+ref renderLatexAST: macro(node, ?mayPar)
+	
+	let tnode = $ type(node) == "table" and node.type? or type(node)
+	if tnode == "treeNode"
+		// if mayPar and node.label == "-" and len(node.children) == 1
+		// 	set mayPar = $false
+		// end
+		// a power never needs grouping in an operand slot: exponentiation
+		// has the highest precedence (the base wraps itself when needed)
+		if mayPar and node.label != "number" and node.label != "bold" and node.label != "sqrt" and node.label != "*" and node.label != "/" and node.label != "^" and node.label != "var"
+			(
+		end
+		if node.label == "+"
+			if len(node.children) >= 2
+				// a sum is a list of signed terms: a unary-minus child is a
+				// negative term. Without fullSign the minus is folded into the
+				// separator (5-3); with fullSign every term is explicit ((+5)+(-3))
+				for i in seq(len(node.children))
+					if type(node.children[i]) == "table" and node.children[i].label == "-" and len(node.children[i].children) == 1
+						if node.fullSign?
+							if i > 1
+								+
+							end
+							(-
+							$ renderLatexAST(node.children[i].children[1], ?mayPar)
+							)
+						else
+							\0-
+							$ renderLatexAST(node.children[i].children[1], ?mayPar)
+						end
+					else
+						if i > 1
+							+
+						end
+						if node.fullSign?
+							(+
+							$ renderLatexAST(node.children[i], ?mayPar)
+							)
+						else
+							$ renderLatexAST(node.children[i])
+						end
+					end
+				end
+			else
+				+
+				$ renderLatexAST(node.children[1], ?mayPar)
+			end
+		elseif node.label == "-"
+			if len(node.children) > 2
+				@Table.join(sep: -)
+					for x in node.children
+						- $ renderLatexAST(x, ?mayPar)
+					end
+				end
+			elseif len(node.children) == 2
+				// the left operand starts the expression: - and + share
+				// precedence and are left-associative, so it never needs
+				// grouping, except under fullSign where signed operands
+				// are explicit
+				if node.fullSign?
+					if type(node.children[1]) == "table" and node.children[1].label == "+"
+						$ renderLatexAST(node.children[1], ?mayPar)
+					else
+						if type(node.children[1]) == "table" and node.children[1].label == "-" and len(node.children[1].children) == 1
+							$ renderLatexAST(node.children[1], ?mayPar)
+						else
+							$ renderLatexAST(node.children[1])
+						end
+					end
+				else
+					$ renderLatexAST(node.children[1])
+				end
+				\0-
+				$ renderLatexAST(node.children[2], ?mayPar)
+			else
+				\0-
+				$ renderLatexAST(node.children[1], ?mayPar)
+			end
+		elseif node.label == "*"
+			for i in seq(len(node.children))
+				if i > 1 and node.children[i].label? != "text" and node.children[i].label? != "var"
+					\\times
+				end
+				if node.fullSign?
+					// full sign: positive factors get (+x), negative factors
+					// keep their own (-x) grouping
+					if type(node.children[i]) == "table" and node.children[i].label == "-" and len(node.children[i].children) == 1
+						$ renderLatexAST(node.children[i], ?mayPar)
+					else
+						(+
+						$ renderLatexAST(node.children[i], ?mayPar)
+						)
+					end
+				else
+					$ renderLatexAST(node.children[i], ?mayPar)
+				end
+			end
+		elseif node.label == "^"
+			// a power base needs its own grouping: (x^d)^(y/d)
+			if type(node.children[1]) == "table" and (node.children[1].label == "^" or node.children[1].label == "sqrt")
+				\\left(
+			end
+			$ renderLatexAST(node.children[1], ?mayPar)
+			if type(node.children[1]) == "table" and (node.children[1].label == "^" or node.children[1].label == "sqrt")
+				\\right)
+			end
+			^{
+				$ renderLatexAST(node.children[2])
+			}
+		elseif node.label == "-:"
+			// the left operand starts the expression: a sum needs grouping;
+			// a signed one is only explicit under fullSign
+			if type(node.children[1]) == "table" and node.children[1].label == "+"
+				$ renderLatexAST(node.children[1], ?mayPar)
+			else
+				if node.fullSign? and type(node.children[1]) == "table" and node.children[1].label == "-" and len(node.children[1].children) == 1
+					$ renderLatexAST(node.children[1], ?mayPar)
+				else
+					$ renderLatexAST(node.children[1])
+				end
+			end
+			\\div
+			$ renderLatexAST(node.children[2], ?mayPar)
+		elseif node.label == "⊢"
+			if type(node.children[1]) == "table" and node.children[1].label == "+"
+				$ renderLatexAST(node.children[1], ?mayPar)
+			else
+				if node.fullSign? and type(node.children[1]) == "table" and node.children[1].label == "-" and len(node.children[1].children) == 1
+					$ renderLatexAST(node.children[1], ?mayPar)
+				else
+					$ renderLatexAST(node.children[1])
+				end
+			end
+			⊢
+			$ renderLatexAST(node.children[2], ?mayPar)
+		elseif node.label == "/"
+			\\dfrac
+			{
+				$ renderLatexAST(node.children[1])
+			}
+			{
+				$ renderLatexAST(node.children[2])
+			}
+		elseif node.label == "..."
+			$ renderLatexAST(node.children[1])
+			~...~
+			$ renderLatexAST(node.children[2])
+		elseif node.label == "="
+			$ renderLatexAST(node.children[1])
+			=
+			$ renderLatexAST(node.children[2])
+		elseif node.label == "<"
+			@Table.join(sep: \\lt)
+				for x in node.children
+					- $ renderLatexAST(x)
+				end
+			end
+		elseif node.label == ">"
+			@Table.join(sep: \\gt)
+				for x in node.children
+					- $ renderLatexAST(x)
+				end
+			end
+		elseif node.label == "sqrt"
+			\\sqrt{$renderLatexAST($node.children[1])}
+		elseif node.label == "number"
+			$ Number(node.children[1]).localize()
+		elseif node.label == "bold"
+			\\mathbf{$renderLatexAST($node.children[1])}
+		elseif node.label == "var"
+			\s$node.children[1]
+		end
+		if mayPar and node.label != "number" and node.label != "bold" and node.label != "sqrt" and node.label != "*" and node.label != "/" and node.label != "^" and node.label != "var"
+			)
+		end
+	elseif type(node) == "number"
+		$ Number(node).localize()
+	elseif type(node) == "string"
+		\\text{$node}
+	else
+		raise Unexpected type "$tnode" inside tree.
+	end
+	
+end
+
+ref makeApprox: macro(x, digits)
+	// the last line's r may be a relation, not a value (a Chasles line like
+	// AB - AI): a string is not approximable, only a number or a number
+	// expression is
+	if type(x) != "string"
+		let sx = $ s(x).value()
+		let ax = $ (sx*10^digits).floor()/10^digits
+		if ax != sx
+			\\approx
+			$ax
+		end
+	end
+end
+
+renderEqn: macro(steps, approx:, unit:)
+	let last
+	@EqnAlign(boxLast: $(not steps.finalLabel?), ?display)
+		for i, step in enumerate(steps)
+			let current =  $(String(step.l))=$(String(step.r))
+			if current != last
+				set last = $current
+				- do
+					- do
+						$ String(step.l)
+						=
+						$ String(step.r)
+						if i == len(steps) and approx
+							$ makeApprox(step.r, approx)
+						end
+						if i == len(steps) and unit
+							\\text{$unit}
+						end
+
+						if step.r2?
+							\\text{\sou\s}
+							$ String(step.l)
+							=
+							$ String(step.r2)
+						end
+						
+					end
+				end
+			end
+		end
+	end
+	@Align(?center) $steps.finalLabel?
+end

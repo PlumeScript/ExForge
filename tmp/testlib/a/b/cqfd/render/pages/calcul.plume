@@ -1,0 +1,434 @@
+/*
+This file is part of CQFD - A Plume🪶 exercice generator
+
+Copyright © Erwan Barbedor
+Licensed under the MIT License — see LICENSE for details.
+*/
+let pages = $import(pages)
+let ardoise = $import(ardoise)
+let renderLatexAST from $import(./utils)
+
+calcul: do
+	instruction:macro(question)
+		$ pages.formula(renderLatexAST(question.instruction), ?display)
+	end
+	solutionShort: macro(question)
+		$ pages.formula(renderLatexAST(question.solution), ?display)
+	end
+	ref solution: macro(question)
+		@pages.formula(?display)
+			if not question.solutionHideCalcul?
+				$ renderLatexAST(question.instruction)
+				=
+				if question.beforeSimplification? and question.simplification != 1
+					$ renderLatexAST(question.beforeSimplification)
+					=
+				end
+			end
+			$ renderLatexAST(question.solution)
+		end
+	end
+	let calculSolution = $solution
+	steps: macro(question, Number first: 1, Number last: -1, ?solution)
+		if question.steps?
+			if last==-1
+				set last = $ len(question.steps)+1
+			end
+
+			let steps = (...question.steps, $question.solution)
+
+			macro wrapper(i, content)
+				if i == len(steps)
+					@ardoise.box $content
+				else
+					$content
+				end
+			end
+
+			@pages.List(indent: 0, gap: 2)
+				for i in seq(1, first-1)
+					- @pages.formula(?display)
+						$ renderLatexAST(question.instruction)
+						=
+						\0...
+					end
+				end
+
+				for i in seq(first, last)
+					- @wrapper($i) @pages.formula(?display)
+						$ renderLatexAST(question.instruction)
+						=
+						$ renderLatexAST(steps[i])
+					end
+				end
+
+				for i in seq(last+1, len(steps))
+					- @wrapper($(solution and i)) @pages.formula(?display)
+						$ renderLatexAST(question.instruction)
+						=
+						if solution
+							\\color{green}{
+								$ renderLatexAST(steps[i])
+							}
+						else
+							\0...
+						end
+					end
+				end
+			end
+		else
+			$ calculSolution(question)
+		end
+	end
+end
+
+calculHole: do
+	instruction:macro(question)
+		@pages.formula(?display)
+			$ renderLatexAST(question.instruction)
+			=
+			$ renderLatexAST(question.target)
+		end
+	end
+	solutionShort: macro(question)
+		$ pages.formula(renderLatexAST(question.solution), ?display)
+	end
+	solution: macro(question)
+		@pages.formula(?display)
+			$ renderLatexAST(question.completed)
+			=
+			$ renderLatexAST(question.target)
+		end
+	end
+	solutionLong: macro(question)
+		@pages.List(indent: 0)
+			if question.solutionCalc?
+				- @ardoise.hint
+					@pages.formula(?display)
+						$ renderLatexAST(question.solutionCalc)
+						=
+						$ renderLatexAST(question.solution)
+					end
+				end
+			end
+			- @pages.formula(?display)
+				$ renderLatexAST(question.completed)
+				=
+				$ renderLatexAST(question.target)
+			end
+		end
+	end
+end
+
+calculHoleNoSolution: do
+	instruction:macro(question)
+		@pages.formula(?display)
+			$ renderLatexAST(question.instruction)
+			=
+			$ renderLatexAST(question.target)
+		end
+	end
+	solutionShort: macro(question)
+		Impossible
+	end
+	solution: macro(question)
+		Impossible car\s
+		@pages.formula
+			$ renderLatexAST(question.solution)
+		end
+		.
+	end
+end
+
+calcRationnalHole: do
+	instruction:macro(question)
+		@pages.formula(?display)
+			
+			$ renderLatexAST(question.instruction.left)
+			=
+			$ renderLatexAST(question.instruction.right)
+		end
+	end
+	solution: macro(question)
+		@pages.formula(?display)
+			$ renderLatexAST(question.solution.left)
+			=
+			$ renderLatexAST(question.solution.right)
+		end
+	end
+end
+
+calcul_notdef: do
+	instruction:macro(question)
+		$ pages.formula(renderLatexAST(question.instruction), ?display)
+	end
+
+	solutionShort: macro(question)
+		Non défini.
+	end
+	solution: macro(question)
+		$ pages.formula(renderLatexAST(question.instruction))
+		\s:\snon défini.
+	end
+end
+
+approx: do
+	instruction:macro(question)
+		@pages.formula(?display)
+			$ renderLatexAST(question.instruction)
+		end
+	end
+	solution: macro(question)
+		@pages.formula(?display)
+			$ renderLatexAST(question.solution.bottom)
+			<
+			$ renderLatexAST(question.instruction)
+			<
+			$ renderLatexAST(question.solution.top)
+		end
+	end
+end
+
+reduceCommonDenominator: do
+	instruction:macro(question)
+		@pages.formula
+			$ renderLatexAST(question.instruction[1])
+		end
+		\set\s
+		@pages.formula
+			$ renderLatexAST(question.instruction[2])
+		end
+	end
+	solution:macro(question)
+		@pages.formula
+			$ renderLatexAST(question.solution[1])
+		end
+		\set\s
+		@pages.formula
+			$ renderLatexAST(question.solution[2])
+		end
+	end
+end
+
+invPb: do
+	instruction:macro(question)
+		$pages.formula($renderLatexAST($question.src.calcul) = $question.src.solution, ?display)\s
+	end
+	solution: macro(question)
+		Une réponse parmi d'autres:  $ardoise.hint($question.src.render(instruction))
+	end
+end
+
+pbCalcN2: do
+	macro cap(x)
+		$x.sub(1).upper()$x.sub(2, -1)
+	end
+	macro getName(question)
+		if question.name?
+			nameFirst: $question.name[1]
+			name: if question.name[2] == "m"
+				il
+			else
+				elle
+			end
+			haveFirst: $question.name[1] a
+			have: if question.name[2] == "m"
+				il a
+			else
+				elle a
+			end
+			// "en" form of the conjugated verb: "il en a" / "j'en ai"
+			haveEnFirst: $question.name[1] en a
+			haveEn: if question.name[2] == "m"
+				il en a
+			else
+				elle en a
+			end
+			hadFirst: $question.name[1] avait
+			had: if question.name[2] == "m"
+				il avait
+			else
+				elle avait
+			end
+			// openings conjugated with être, third person
+			arrived: $question.name[1] est arrivé
+			went: est allé
+			alsoWent: est aussi passé
+			qhave: if question.name[2] == "m"
+				a-t-il
+			else
+				a-t-elle
+			end
+			qhad: if question.name[2] == "m"
+				avait-il
+			else
+				avait-elle
+			end
+			indirect: lui
+		else
+			nameFirst: je
+			name: je
+			have: j'ai
+			haveFirst: j'ai
+			haveEn: j'en ai
+			had: j'avais
+			hadFirst: j'avais
+			qhave: ai-je
+			qhad: avais-je
+			indirect: me
+			// openings conjugated with être, first person
+			arrived: je suis arrivé
+			went: suis allé
+			alsoWent: suis aussi passé
+		end
+	end
+	instruction:macro(question)
+		$ question.context.renderInstructions(getName(question), question.instructions.isLoss, question.instructions.unknown, question.trap, pages.formula)
+	end
+	solution: macro(question)
+		$pages.formula($renderLatexAST($question.calcul) = $question.solution)\s
+		$ question.context.renderSolution(getName(question), question.instructions.isLoss, question.instructions.unknown, pages.formula)
+	end
+end
+
+pbMulX: do
+	macro cap(x)
+		$x.sub(1).upper()$x.sub(2, -1)
+	end
+	macro getName(question)
+		if question.name?
+			nameFirst: $question.name[1]
+			name: if question.name[2] == "m"
+				il
+			else
+				elle
+			end
+			haveFirst: $question.name[1] a
+			have: if question.name[2] == "m"
+				il a
+			else
+				elle a
+			end
+			// "en" form of the conjugated verb: "il en a" / "j'en ai"
+			haveEnFirst: $question.name[1] en a
+			haveEn: if question.name[2] == "m"
+				il en a
+			else
+				elle en a
+			end
+			hadFirst: $question.name[1] avait
+			had: if question.name[2] == "m"
+				il avait
+			else
+				elle avait
+			end
+			// openings conjugated with être, third person
+			arrived: $question.name[1] est arrivé
+			went: est allé
+			alsoWent: est aussi passé
+			qhave: if question.name[2] == "m"
+				a-t-il
+			else
+				a-t-elle
+			end
+			qhad: if question.name[2] == "m"
+				avait-il
+			else
+				avait-elle
+			end
+			indirect: lui
+		else
+			nameFirst: je
+			name: je
+			have: j'ai
+			haveFirst: j'ai
+			haveEn: j'en ai
+			had: j'avais
+			hadFirst: j'avais
+			qhave: ai-je
+			qhad: avais-je
+			indirect: me
+			// openings conjugated with être, first person
+			arrived: je suis arrivé
+			went: suis allé
+			alsoWent: suis aussi passé
+		end
+	end
+	instruction:macro(question)
+		// the factory rejected the invalid (start, depth) pairs: no clamp needed
+		$ question.context.renderInstructions(question, getName(question), question.instructions.unknown, question.instructions.depth, question.context.start, question.trap, pages.formula)
+	end
+	solution: macro(question)
+		$pages.formula($renderLatexAST($question.calcul) = $question.solution)\s
+		$ question.context.renderSolution(question, getName(question), question.instructions.unknown, question.instructions.depth, question.context.start, pages.formula)
+	end
+end
+
+pbEvalLin: do
+	macro getName(question)
+		if question.name?
+			nameFirst: $question.name[1]
+			name: if question.name[2] == "m"
+				il
+			else
+				elle
+			end
+			haveFirst: $question.name[1] a
+			have: if question.name[2] == "m"
+				il a
+			else
+				elle a
+			end
+			// "en" form of the conjugated verb: "il en a" / "j'en ai"
+			haveEnFirst: $question.name[1] en a
+			haveEn: if question.name[2] == "m"
+				il en a
+			else
+				elle en a
+			end
+			hadFirst: $question.name[1] avait
+			had: if question.name[2] == "m"
+				il avait
+			else
+				elle avait
+			end
+			// openings conjugated with être, third person
+			arrived: $question.name[1] est arrivé
+			went: est allé
+			alsoWent: est aussi passé
+			qhave: if question.name[2] == "m"
+				a-t-il
+			else
+				a-t-elle
+			end
+			qhad: if question.name[2] == "m"
+				avait-il
+			else
+				avait-elle
+			end
+			indirect: lui
+		else
+			nameFirst: je
+			name: je
+			have: j'ai
+			haveFirst: j'ai
+			haveEn: j'en ai
+			had: j'avais
+			hadFirst: j'avais
+			qhave: ai-je
+			qhad: avais-je
+			indirect: me
+			// openings conjugated with être, first person
+			arrived: je suis arrivé
+			went: suis allé
+			alsoWent: suis aussi passé
+		end
+	end
+		instruction:macro(question)
+		$ question.context.renderInstructions(getName(question), question)
+	end
+	solution: macro(question)
+		$pages.formula($renderLatexAST($question.calcul) = $question.solution)\s
+		$ question.context.renderSolution(question)
+	end
+end

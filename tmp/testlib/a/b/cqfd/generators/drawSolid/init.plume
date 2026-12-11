@@ -1,0 +1,107 @@
+/*
+This file is part of CQFD - A Plume🪶 exercice generator
+
+Copyright © Erwan Barbedor
+Licensed under the MIT License — see LICENSE for details.
+*/
+
+// Low quality exercice
+
+let Range from $import(../../core/parameters/range)
+let Choice from $import(../../core/parameters/set)
+let Question from $import(../../core/cls/question)
+let QuestionFactory from $import(../../core/cls/questionFactory)
+
+/*
+Generate a cube to draw.
+*/
+Cube: macro
+	@QuestionFactory
+		parameters: do
+			- $Range(1, 1)
+		end
+		hyperParameters: do
+			- $ Range(1, 20)
+			- $ Range(1, 20)
+			- $ Choice(0, 1)
+			- $ Choice(0, 1)
+		end
+
+		get: macro(_, wr, hr, fromBottom, fromRight)
+			@Question(drawCube)
+				instructions: (wr: $wr, hr:$hr, fromBottom: $(fromBottom==1), fromRight: $(fromRight==1))
+				id: $wr-$hr-$fromBottom-$fromRight
+			end
+		end
+	end
+end
+
+
+/*
+Generate a cuboid to draw.
+*/
+Cuboid: macro
+	@QuestionFactory
+		parameters: do
+			- $Range(1, 1)
+		end
+		hyperParameters: do
+			- $ Range(1, 20)
+			- $ Range(1, 20)
+			- $ Choice(0, 1)
+			- $ Choice(0, 1)
+		end
+
+		get: macro(_, wr, hr, fromBottom, fromRight)
+			@Question(drawCuboid)
+				instructions: (wr: $wr, hr:$hr, fromBottom: $(fromBottom==1), fromRight: $(fromRight==1))
+				id: $wr-$hr-$fromBottom-$fromRight
+			end
+		end
+	end
+end
+
+/*
+Generate a cone to draw.
+*/
+Cone: macro(?cube)
+	@QuestionFactory
+		parameters: do
+			- $Range(1, 1)
+		end
+
+		get: macro(_)
+			$Question(drawCone, id: cone)
+		end
+	end
+end
+
+/*
+Generate a cylinder to draw.
+*/
+Cylinder: macro(?cube)
+	@QuestionFactory
+		parameters: do
+			- $Range(1, 1)
+		end
+
+		get: macro(_)
+			$Question(drawCylinder, id: cylinder)
+		end
+	end
+end
+
+/*
+Generate a rectangular pyramid to draw.
+*/
+RectPyramid: macro(?cube)
+	@QuestionFactory
+		parameters: do
+			- $Range(1, 1)
+		end
+
+		get: macro(_)
+			$Question(drawRectPyramid, id: rectPyramid)
+		end
+	end
+end

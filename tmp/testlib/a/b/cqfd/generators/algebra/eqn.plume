@@ -1,0 +1,525 @@
+/*
+This file is part of CQFD - A Plume🪶 exercice generator
+
+Copyright © Erwan Barbedor
+Licensed under the MIT License — see LICENSE for details.
+*/
+
+let Choice from $import(../../core/parameters/set)
+let Range from $import(../../core/parameters/range)
+let Question from $import(../../core/cls/question)
+let QuestionFactory from $import(../../core/cls/questionFactory)
+
+let FactNumberCls, primes from $import(../../core/utils/factNumber)
+
+let s from $import(../../core/utils/expression)
+let variableNames from $import(./utils)
+
+/*
+Generate an equation to solve, disguised by applying, in order, the $code(opps) operations to both sides of $formula(x = a).$newline
+The displayed question shows the left side as the unreduced chain of the applied operations and the right side reduced (e.g. $formula(9 + e - 4 = 63)), and the answer steps the operations back in reverse order.$newline
+$Param(String, solution, integer) the value of the solution.
+@InfosList
+	- $code(integer)\: $formula(a) is drawn between $formula(-10) and $formula(10).
+	- $code(rationnal)\: the solution is the fraction $formula(a/b) with $formula(a) between $formula(-10) and $formula(10) and $formula(b) between $formula(2) and $formula(10).
+end
+
+$Param(String[], opps, Table(+)) the operations applied, in order, to both sides; each operation is drawn a value between $formula(2) and $formula(10).
+@InfosList
+	- $code(+) and $code(-) add or remove a number from both sides.
+	- $code(+x) and $code(-x) add or remove a multiple of the left expression from both sides, so that the variable appears on both sides (e.g. $formula(6i = 9 + 5i)).
+	- $code(*) multiply both sides by a number.
+	- $code(/) divide both sides by a number (the right side is then generally a fraction).
+	- $code(%) like $code(/), but the solution is scaled by the value first, so the right side is not divided by it (an integer right side for $code(integer) solutions).
+	- $code(^2q)\: must be first. Square equation with two rational solutions\: $formula(x^2 = a^2) gives $formula(x = a) or $formula(x = -a).
+	- $code(^2i)\: must be first. Square equation with two irrational solutions\: $formula(x^2 = a^2 + k) with $formula(k) between $formula(2) and $formula(10) (and not a perfect square for $code(integer) solutions).
+	- $code(^2c)\: must be first. Square equation with a negative right side\: no real solution, the answer is $code(Pas de solutions.). Requires $code(integer) solutions.
+end
+
+$Param(String[], oppsSwitch, \(+\, -\)) the operations whose term order is drawn\: for one of them the drawn term leads the side (e.g. $formula(5 + x), $formula(-5 + x)), for the other it trails (e.g. $formula(x + 5), $formula(x - 5)); the other operations keep a fixed form (their term leads, reduced right after $code(+x) and $code(-x)).
+
+The question also carries $code(solveSteps)\: the inverse operations applied to the left side only, in solving order — consumed by $ParamSet(reduceBoth).$newline
+An unknown operation, or a $code(^2) operation that is not first, raises an error.$newline
+A draw whose left side cancels to $formula(0) is rejected (redrawn).$newline
+$code(\0?lightSolution) to display one line per operation instead of two.$newline
+$code(\0?switch) to display the equation with its sides swapped.
+
+Todo\: irrationnal distractor & solutions
+*/
+ref eqn: macro(opps:, style: classic, solution: integer, oppsSwitch: (+, -), ?lightSolution, ?switch)
+	if not opps
+		set opps = $Table(+)
+	end
+
+	for i, opp in enumerate(opps)
+		if i != 1 and (opp == "^2q" or opp == "^2i" or opp == "^2c")
+			raise `opp` must be first.
+		end
+
+		if opp != "+" and opp != "+x" and opp != "-" and opp != "-x" and opp != "*" and opp != "/"and opp != "%" and opp != "^2i" and opp != "^2q" and opp != "^2c"
+			raise Unknown opp `$opp`.
+		end
+	end
+
+	@QuestionFactory
+		parameters: do
+			- $Range(-10, 10)
+			if solution == "rationnal"
+				- $Choice(2, 10)
+			else
+				- $Choice(0)
+			end
+			for i in seq(len(opps))
+				- $Range(2, 10)
+			end
+			for i in seq(len(opps))
+				if Table.find(oppsSwitch, opps[i])
+					- $Choice(0, 1)
+				else
+					- $Choice(0)
+				end
+			end
+		end
+		hyperParameters: do
+			- $variableNames[style]
+		end
+		get: macro(a, b, ...values)
+			let x = if solution == "integer"
+				$a
+			elseif solution == "rationnal"
+				if a%b == 0
+					set b += 1
+				end
+				$ s(a)/b
+			end
+
+			let name = $Table.at($values, -1)
+			let left  = $ s(name)
+			let namefactor = 1
+
+			for i in seq(len(opps))
+				if opps[i] == "%"
+					set x *= $ values[i]
+					set namefactor /=  $values[i]
+				elseif opps[i] == "*"
+					set namefactor *=  $values[i]
+				elseif opps[i] == "^2i"
+					set left = $ left^2
+					set x = $ x^2 + values[i]
+					while solution == "integer" and (x^0.5).floor() == x^0.5
+						set x += 1
+					end
+				elseif opps[i] == "^2q"
+					set left = $ left^2
+					set x = $ x^2
+				elseif opps[i] == "-x"
+					if values[i] - namefactor == 0
+						set values[i] += $namefactor
+					end
+				elseif opps[i] == "+x"
+					if values[i] + namefactor == 0
+						set values[i] -= $namefactor
+					end
+				elseif opps[i] == "^2c"
+					set left = $ left^2
+					set x = $ -x.abs()
+				end
+			end
+
+			let right = $ s(x)
+
+			let members = (l:$left, r:$right)
+			for i in seq(len(opps))
+				let order = $values[len(opps)+i]
+				for k, member in items(members)
+					if opps[i] == "+"
+						if order == 1
+							set members[k] = $ members[k] + values[i]
+						else
+							set members[k] = $ values[i] + members[k]
+						end
+					elseif opps[i] == "+x"
+						if order == 1
+							set members[k] = $ members[k] + values[i] * left
+						else
+							set members[k] = $ (values[i] * left + members[k]).reduce()
+						end
+					elseif opps[i] == "-"
+						if order == 1
+							set members[k] = $ members[k] - values[i]
+						else
+							set members[k] = $ -values[i] + members[k]
+						end
+					elseif opps[i] == "-x"
+						if order == 1
+							set members[k] = $ members[k] - values[i] * left
+						else
+							set members[k] = $ (-values[i] * left + members[k]).reduce()
+						end
+					elseif opps[i] == "*"
+						if order == 1
+							set members[k] = $ members[k] * values[i]
+						else
+							set members[k] = $ values[i] * members[k]
+						end
+					elseif opps[i] == "/" or opps[i] == "%"
+						set members[k] /= $values[i]
+					end
+				end
+			end
+
+			set members.r = $members.r.reduce()
+
+			let ll = $ members.l.reduce()
+
+			if switch
+				set members.l, members.r = ($members.r, $members.l)
+			end
+
+			let solveSteps = $Table()
+			if ll.kind == "number" and ll.left == 0
+				// The left side fully cancels (e.g. +x 3 then -x 4): the
+				// question would read "0 = ..." — reject the draw.
+			else
+				@Question(eqn)
+					lightSolution: $lightSolution
+					steps: do
+						- do
+							l: $members.l
+							r: $members.r
+						end
+						for i in seq(len(opps), 1, -1)
+							for k, member in items(members)
+								if opps[i] == "+"
+									set members[k] -= $values[i]
+									if k == "l"
+										run $ Table.append(solveSteps, ("-", values[i]))
+									end
+								elseif opps[i] == "+x"
+									set members[k] -= $ values[i] * left
+									if k == "l"
+										run $ Table.append(solveSteps, ("-", values[i] * left))
+									end
+								elseif opps[i] == "-"
+									set members[k] += $values[i]
+									if k == "l"
+										run $ Table.append(solveSteps, ("+", values[i]))
+									end
+								elseif opps[i] == "-x"
+									set members[k] += $ values[i] * left
+									if k == "l"
+										run $ Table.append(solveSteps, ("+", values[i] * left))
+									end
+								elseif opps[i] == "*"
+									set members[k] /= $values[i]
+									if k == "l"
+										run $ Table.append(solveSteps, ("\\div", values[i]))
+									end
+								elseif opps[i] == "/" or opps[i] == "%"
+									set members[k] *= $values[i]
+									if k == "l"
+										run $ Table.append(solveSteps, ("\\times", values[i]))
+									end
+								end
+							end
+	
+							if opps[i] == "^2q" or opps[i] == "^2i"
+								- do
+									l:  $ s(name)
+									r:  $ (members.r.root()).reduce()
+									r2: $ (-(members.r.root())).reduce()
+								end
+							elseif opps[i] == "^2c"
+								finalLabel: Pas de solutions.
+							else
+								if not lightSolution
+									- do
+										l: $members.l
+										r: $members.r
+									end
+								end
+								for k, member in items(members)
+									set members[k] = $members[k].reduce()
+								end
+								if switch and i==1
+									set members.l, members.r = ($members.r, $members.l)
+								end
+								- do
+									l: $members.l
+									r: $members.r
+								end
+							end
+						end
+					end
+					id: $a-$b-$repr($opps)-$repr($values)
+					solveSteps: $solveSteps
+				end
+			end
+		end
+	end
+end
+
+/*
+Generate an equation from the sum of the angles of a triangle: $formula(x + a + b = 180°) with $formula(a) and $formula(b) two known angles, drawn so that their sum is less than $formula(180°).$newline
+$code(\0?lightSolution) to display one line per operation instead of two.
+*/
+sumAngleTriangleEqn: macro(?lightSolution)
+	@QuestionFactory
+		parameters: do
+			- $Range(1, 100)
+			- $Range(1, 100)
+			- $Range(1, 100)
+		end
+		hyperParameters: do
+			- $variableNames.angle
+			- $Choice(1, 2, 3)
+		end
+		get: macro(a, b, c, x, pos)
+			let t = $ a+b+c
+			set a = $ (180*a/t).floor()
+			set b = $ (180*b/t).floor()
+			set c = $ 180-b-a
+
+
+			@Question(eqn)
+				lightSolution: $lightSolution
+				steps: do
+					- do
+						l: if pos==1
+							$ s(x)+a+b
+						elseif pos==2
+							$ a+s(x)+b
+						else
+							$ a+(b+s(x))
+						end
+						r: $s(180)
+					end
+					if not lightSolution
+						- do
+						l: if pos==1
+								$ s(x)+(a+b)
+							else
+								$ (a+b)+s(x)
+							end
+							r: $s(180)
+						end
+						- do
+							l: if pos==1
+								$ s(x)+(a+b)-(a+b)
+							else
+								$ (a+b)+s(x)-(a+b)
+							end
+							r: $ s(180) - (a+b)
+						end
+					end
+					- do
+						l: $ s(x)
+						r: $ s(c)
+					end
+				end
+				id: angle-$a-$b-$c-$x
+			end
+		end
+	end
+end
+
+/*
+Generate an equation from the sum of the angles of an isosceles triangle: $formula(2x + a = 180°) with $formula(a) the known angle, drawn even, and $formula(x) the two equal base angles.$newline
+$code(\0?lightSolution) to display one line per operation instead of two.
+*/
+sumAngleIsoscelesTriangleEqn: macro(?lightSolution)
+	@QuestionFactory
+		parameters: do
+			- $Range(1, 100)
+			- $Range(1, 100)
+		end
+		hyperParameters: do
+			- $variableNames.angle
+			- $Choice(1, 2, 3)
+		end
+		get: macro(a, b, x, pos)
+			let t = $ a+b
+			set a = $ (180*a/t).floor()
+			if a%2==1
+				set a+=1
+			end
+			set b = $ 180-a
+
+
+			@Question(eqn)
+				lightSolution: $lightSolution
+				steps: do
+					- do
+						l: if pos==1
+							$ a+s(x)+s(x)
+						elseif pos==2
+							$ s(x)+a+s(x)
+						else
+							$ s(x)+s(x)+a
+						end
+						r: 180
+					end
+					if not lightSolution
+						- do
+						l: if pos==1
+								$ a+2*s(x)
+							else
+								$ 2*s(x)+a
+							end
+							r: $ s(180)
+						end
+						- do
+							l: if pos==1
+								$ a+2*s(x)-a
+							else
+								$ 2*s(x)+a-a
+							end
+							r: $ s(180) - a
+						end
+					end
+					- do
+						l: $ 2*s(x)
+						r: $ b
+					end
+					if not lightSolution
+						- do
+							l: $ 2*s(x)/2
+							r: $ s(b)/2
+						end
+					end
+					- do
+						l: $ s(x)
+						r: $ s(b/2)
+					end
+				end
+				id: angle-$a-$b-$x
+			end
+		end
+	end
+end
+
+// Must be replaced with geoprob exploitation
+
+/*
+Generate a Pythagorean equation to solve — the unknown side is drawn among the two legs and the hypotenuse (e.g. $formula(x^2 + 16 = 25)).$newline
+$Param(String, solution, easy) the scale of the $code(3-4-5) triple.
+@InfosList
+	- $code(easy)\: scale drawn between $formula(1) and $formula(2).
+	- $code(medium)\: scale drawn among $formula(10), $formula(0.1), $formula(3), $formula(4), $formula(20), $formula(0.2).
+end
+$code(\0?lightSolution) to display one line per operation instead of two.$newline
+$code(\0?onlyPositive) to keep the positive solution only — without it, the solution is double ($formula(x = 3) and $formula(x = -3)).
+*/
+eqnPythagorea: macro(solution: easy, ?lightSolution, ?onlyPositive)
+	// Custom number generator - a good idea?
+	@QuestionFactory
+		parameters: do
+			if solution=="easy"
+				- $Choice(3)
+				- $Choice(4)
+				- $Choice(5)
+				- $Choice(1, 2)
+			elseif solution=="medium"
+				- $Choice(3)
+				- $Choice(4)
+				- $Choice(5)
+				- $Choice(10, 0.1, 3, 4, 20, 0.2)
+			end
+			- $Choice(1, 2, 3)
+		end
+		hyperParameters: do
+			- $variableNames.length
+		end
+		get: macro(a, b, c, f, pos, x)
+			set a *= $ f
+			set b *= $ f
+			set c *= $ f
+
+			@Question(eqn)
+				lightSolution: $lightSolution
+				steps: do
+					- do
+						l: if pos==1
+							$ s(x)^2 + s(b)^2
+						elseif pos==2
+							$ s(a)^2 + s(x)^2
+						else
+							$ s(a)^2 + s(b)^2
+						end
+						r: if pos<3
+							$ s(c)^2
+						else
+							$ s(x)^2
+						end
+					end
+					- do
+						l: if pos==1
+							$ s(x)^2 + s(b^2)
+						elseif pos==2
+							$ s(a^2 )+ s(x)^2
+						else
+							$ s(a^2) + s(b^2)
+						end
+						r: if pos<3
+							$ s(c^2)
+						else
+							$ s(x)^2
+						end
+					end
+					if not lightSolution and pos < 3
+						- do
+							l: if pos==1
+								$ s(x)^2 + s(b^2) - s(b^2)
+							elseif pos==2
+								$ s(a^2 )+ s(x)^2 - s(a^2)
+							
+							end
+							r: if pos==1
+								$ s(c^2) - s(b^2)
+							elseif pos==2
+								$ s(c^2) - s(a^2)
+							end
+						end
+					end
+					- do
+						l: if pos==1
+							$ s(x)^2
+						elseif pos==2
+							$ s(x)^2
+						else
+							$ s(a^2+b^2)
+						end
+						r: if pos==1
+							$ s(c^2-b^2)
+						elseif pos==2
+							$ s(c^2-a^2)
+						else
+							$ s(x)^2
+						end
+					end
+
+					- do
+						l: $ s(x)
+						r: if pos==1
+							$ s((c^2-b^2)^0.5)
+						elseif pos==2
+							$ s((c^2-a^2)^0.5)
+						else
+							$ s((a^2+b^2)^0.5)
+						end
+						if not onlyPositive
+							r2: if pos==1
+								$ s(-1*(c^2-b^2)^0.5)
+							elseif pos==2
+								$ s(-1*(c^2-a^2)^0.5)
+							else
+								$ s(-1*(a^2+b^2)^0.5)
+							end
+						end
+					end
+				end
+				id: pyth-$a-$b
+			end
+		end
+	end
+end

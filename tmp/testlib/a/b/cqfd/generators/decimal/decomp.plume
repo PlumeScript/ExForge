@@ -1,0 +1,81 @@
+/*
+This file is part of CQFD - A Plume🪶 exercice generator
+
+Copyright © Erwan Barbedor
+Licensed under the MIT License — see LICENSE for details.
+*/
+
+let Question from $import(../../core/cls/question)
+let QuestionFactory from $import(../../core/cls/questionFactory)
+let Range from $import(../../core/parameters/range)
+let Node from $import(../../core/utils/tree)
+let enigmaSimple from $import(./enigma)
+let PermFromRank from $import(../../core/utils/walkers)
+
+/*
+Generate a decimal decomposition of a number based, its digits expanded as powers of 10.
+*/
+decomposition: macro(...params)
+	@QuestionFactory
+		parameters: do
+			- $enigmaSimple(...params)
+		end
+		get: macro(ex)
+			@Question(decimalDecomposition)
+				id: $ex.id
+				instruction: $ex.solution
+				solution: $ex.instruction
+			end
+		end
+	end
+end
+
+/*
+Generate a decimal decomposition with between $posParam(Number, minOverlap, 1) and $posParam(Number, maxOverlap, 2) overlapping two-digit terms.
+*/
+inverseDecomposition: macro(Number minOverlap:1, Number maxOverlap:1, overlap:, ...params)
+	if overlap
+		set minOverlap = $overlap
+		set maxOverlap = $overlap
+	end
+	if minOverlap < 0
+		raise overlap must be greater than or equal to zero.
+	end
+	@QuestionFactory
+		parameters: do
+			- $ Range(minOverlap, maxOverlap)
+			- $ enigmaSimple(...params)
+		end
+		validate: macro(overlapLength, ex)
+			return $ overlapLength <= ex.instruction.length-2-ex.instruction.hole
+		end
+		get: macro(overlapLength, ex)
+			let permu = $ PermFromRank(ex.instruction.length, 1)
+			let figures = $Table(...ex.instruction.figures)
+			let addedOverlap = 0
+			for x in permu
+				set x += 1
+				if x > 1 and x < ex.instruction.length and figures[x] != 0 and figures[x+1] != 0
+					set addedOverlap += 1
+					set figures[x] = $ figures[x+1]*10 + figures[x]
+					set figures[x+1] = 0
+				end
+				if addedOverlap == overlapLength
+					break
+				end
+			end
+
+			if addedOverlap < overlapLength
+				return
+			end
+
+			return @Question(inverseDecomposition)
+				// The rendered solution also depends on the overlap merge,
+				// so the id encodes it (constant suffix on fixed-overlap cells).
+				id: $(ex.id)..$(overlapLength)
+				instruction: $ex.solution
+				solution: (...ex.instruction, figures: $figures)
+			end
+		end
+	end
+end

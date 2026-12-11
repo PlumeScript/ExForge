@@ -16,17 +16,21 @@ let Range from $import(../../../core/parameters/range)
 let letters, newLetter from $import(../../geo/utils)
 
 let rationnalPythagoreTriplets, irrationnal1PythagoreTriplets, irrationnal2PythagoreTriplets, solveDirectPythagorea1, solveDirectPythagorea2, makeHiddenTriangle, solveIsoscelesDirectPythagorea1, solveIsoscelesDirectPythagorea2, makeHiddenIsoscelesTriangle, irrationnalPythagoreIsoscelesTriplets, irrationnal2PythagoreIsoscelesTriplets, approxZero from $import(./utils)
-let shuffleList from $import(../utils)
+let shuffleList, trivialQuestion from $import(../utils)
 let s from $import(../../../core/utils/expression)
 let FactNumberCls from $import(../../../core/utils/factNumber)
 
 /*
 Generate a Pythagorean theorem proof\: the right triangle hidden in $code(hiddenIn) has its two legs given and the hypotenuse is asked.$newline
 $code(\0?rational) to draw a Pythagorean triplet (a multiple of 3-4-5) instead of two integers.
+$code(\0?trivial) to turn the question into a reading one\: the asked value is one of the two given legs (stated in the statement) and the solution is that value, without reasoning.
 */
-PythagoreaDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational, ?trap)
+PythagoreaDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational, ?trap, ?trivial)
 	if trap and hiddenIn and hiddenIn != "triangle"
 		raise `trap` flag isn't compatible with `hiddenIn`.
+	end
+	if trap and trivial
+		raise `trap` flag isn't compatible with `trivial`.
 	end
 
 	@QuestionFactory
@@ -75,6 +79,11 @@ PythagoreaDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational,
 				end
 			end
 			let hys = $ shuffleList(hys0, shuffleSeed)
+			if trivial
+				let qid = $empty
+				set qid = $pt.id-$(repr(letters))-$unit-$hiddenIn-$shuffleSeed
+				return $ trivialQuestion(tri.intro, hys, hys, unit, approx, letters, qid, shuffleSeed)
+			end
 			return @Question(demonstration)
 				trapNoRight: $trap
 				unit: $unit
@@ -113,10 +122,14 @@ end
 /*
 Generate a Pythagorean theorem proof\: the right triangle hidden in $code(hiddenIn) has a leg and the hypotenuse given, the other leg is asked.$newline
 $code(\0?rational) to draw a Pythagorean triplet (a multiple of 3-4-5) instead of two integers.
+$code(\0?trivial) to turn the question into a reading one\: the asked value is one of the two given lengths (stated in the statement) and the solution is that value, without reasoning.
 */
-PythagoreaDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational, ?trap)
+PythagoreaDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational, ?trap, ?trivial)
 	if trap and hiddenIn and hiddenIn != "triangle"
 		raise `trap` flag isn't compatible with `hiddenIn`.
+	end
+	if trap and trivial
+		raise `trap` flag isn't compatible with `trivial`.
 	end
 
 	@QuestionFactory
@@ -165,6 +178,11 @@ PythagoreaDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational,
 				end
 			end
 			let hys = $ shuffleList(hys0, shuffleSeed)
+			if trivial
+				let qid = $empty
+				set qid = $pt.id-$(repr(letters))-$unit-$hiddenIn-$shuffleSeed
+				return $ trivialQuestion(tri.intro, hys, hys, unit, approx, letters, qid, shuffleSeed)
+			end
 			return @Question(demonstration)
 				trapNoRight: $trap
 				unit: $unit
@@ -202,8 +220,9 @@ end
 
 /*
 Generate a Pythagorean theorem proof on a right isosceles triangle hidden in $code(hiddenIn)\: a leg is given and the hypotenuse (an irrational length) is asked.
+$code(\0?trivial) to turn the question into a reading one\: the asked value is the given leg (stated in the statement) and the solution is that value, without reasoning.
 */
-PythagoreaIsoscelesDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium)
+PythagoreaIsoscelesDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?trivial)
 	@QuestionFactory
 		parameters: do
 			- $ irrationnalPythagoreIsoscelesTriplets(easy: easy, medium: medium)
@@ -242,6 +261,11 @@ PythagoreaIsoscelesDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium)
 				end
 			end
 			let hys = $ shuffleList(hys0, shuffleSeed)
+			if trivial
+				let qid = $empty
+				set qid = $pt.id-$(repr(letters))-$unit-$hiddenIn-$shuffleSeed
+				return $ trivialQuestion(tri.intro, hys, hys, unit, approx, letters, qid, shuffleSeed)
+			end
 			return @Question(demonstration)
 				unit: $unit
 				approx: $approx
@@ -270,8 +294,9 @@ end
 
 /*
 Generate a Pythagorean theorem proof on a right isosceles triangle hidden in $code(hiddenIn)\: the hypotenuse (an irrational length) is given and a leg is asked.
+$code(\0?trivial) to turn the question into a reading one\: the asked value is the given hypotenuse (stated in the statement) and the solution is that value, without reasoning.
 */
-PythagoreaIsoscelesDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium)
+PythagoreaIsoscelesDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?trivial)
 	@QuestionFactory
 		parameters: do
 			- $ irrationnal2PythagoreIsoscelesTriplets(easy: easy, medium: medium)
@@ -310,6 +335,11 @@ PythagoreaIsoscelesDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium)
 				end
 			end
 			let hys = $ shuffleList(hys0, shuffleSeed)
+			if trivial
+				let qid = $empty
+				set qid = $pt.id-$(repr(letters))-$unit-$hiddenIn-$shuffleSeed
+				return $ trivialQuestion(tri.intro, hys, hys, unit, approx, letters, qid, shuffleSeed)
+			end
 			return @Question(demonstration)
 				unit: $unit
 				approx: $approx
@@ -338,8 +368,9 @@ end
 
 /*
 Generate a Pythagorean theorem proof on a right triangle with its circumcenter\: the radius (half the hypotenuse) and a leg are given, the other leg is asked; the student must double the radius to recover the hypotenuse first.
+$code(\0?trivial) to turn the question into a reading one\: the asked value is one of the two given lengths (the radius or the leg, stated in the statement) and the solution is that value, without reasoning.
 */
-PythagoreaCirc1: macro(approx:, unit:\s, ?easy, ?medium)
+PythagoreaCirc1: macro(approx:, unit:\s, ?easy, ?medium, ?trivial)
 	@QuestionFactory
 		parameters: do
 			if easy
@@ -384,6 +415,11 @@ PythagoreaCirc1: macro(approx:, unit:\s, ?easy, ?medium)
 				end
 			end
 			let hys = $ shuffleList(hys0, shuffleSeed)
+			if trivial
+				let qid = $empty
+				set qid = $r-$b-$(repr(letters))-$unit-$shuffleSeed
+				return $ trivialQuestion(tri.intro, hys, hys, unit, approx, letters, qid, shuffleSeed)
+			end
 			return @Question(demonstration)
 				unit: $unit
 				approx: $approx
@@ -428,8 +464,9 @@ end
 
 /*
 Generate a Pythagorean theorem proof on a right triangle with its circumcenter\: the two legs are given and the radius (half the hypotenuse) is asked; the student must halve the hypotenuse found after Pythagoras.
+$code(\0?trivial) to turn the question into a reading one\: the asked value is one of the two given legs (stated in the statement) and the solution is that value, without reasoning.
 */
-PythagoreaCirc2: macro(approx:, unit:\s, ?easy, ?medium)
+PythagoreaCirc2: macro(approx:, unit:\s, ?easy, ?medium, ?trivial)
 	@QuestionFactory
 		parameters: do
 			- $ irrationnal1PythagoreTriplets(easy: easy, medium: medium)
@@ -464,6 +501,11 @@ PythagoreaCirc2: macro(approx:, unit:\s, ?easy, ?medium)
 				end
 			end
 			let hys = $ shuffleList(hys0, shuffleSeed)
+			if trivial
+				let qid = $empty
+				set qid = $pt.id-$(repr(letters))-$unit-$shuffleSeed
+				return $ trivialQuestion(tri.intro, hys, hys, unit, approx, letters, qid, shuffleSeed)
+			end
 			return @Question(demonstration)
 				unit: $unit
 				approx: $approx

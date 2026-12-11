@@ -16,7 +16,7 @@ let pages = $import(pages) // Should be in render
 let m = macro(x) $pages.formula($x, processor: ascii)
 
 let solveSumAngles, solveSumAnglesIsoscelesSummit, solveSumAnglesIsoscelesBase, solveSumAnglesEquilateral, solveSumAnglesSought, makeHiddenSumTriangle, makeHiddenIsoSumTriangle, hat from $import(./utils)
-let shuffleList from $import(../utils)
+let shuffleList, trivialQuestion from $import(../utils)
 
 ...import(./enigm)
 
@@ -26,8 +26,9 @@ With $code(square) and $code(squareDiag), the sought angle is a base one (45°)\
 $code(\0?rightSought) to generate a right isosceles triangle (the sought summit angle is 90°, base angles 45°).$newline
 $code(\0?alt) to add « $code(ABC est un triangle.) » and « $code(D'après la propriété de la somme des angles\,) » before the computation.$newline
 The equilateral case (the 60° base angles) is rejected.
+$code(\0?trivial) to turn the question into a reading one\: the asked value is the given base angle (stated in the statement) and the solution is that value, without reasoning — the square shapes state no angle, they are redrawn.
 */
-ref SumAnglesTriangleIsoscelesSummit: macro(Number precision: 1, hiddenIn:, ?rightSought, ?alt)
+ref SumAnglesTriangleIsoscelesSummit: macro(Number precision: 1, hiddenIn:, ?rightSought, ?alt, ?trivial)
 	@QuestionFactory
 		parameters: do
 			- $Range(20, 80)
@@ -57,12 +58,30 @@ ref SumAnglesTriangleIsoscelesSummit: macro(Number precision: 1, hiddenIn:, ?rig
 				set b = 45
 			end
 			let a1 = $ 180-2*b
+			if trivial
+				// a trivial question needs a stated value: the square shapes
+				// state no angle (the 90° is implicit in the figure), they
+				// are redrawn
+				if hiddenIn == "square" or hiddenIn == "squareDiag"
+					return $empty
+				end
+				let trivHys = do
+					- do
+						name: $tri.apex$tri.base1$tri.base2
+						value: $b
+						type: angle
+					end
+				end
+				let qid = $empty
+				set qid = $b-$l-$(repr(letters))-$hiddenIn-$shuffleSeed
+				return $ trivialQuestion(tri.intro, trivHys, trivHys, "°", $empty, letters, qid, shuffleSeed)
+			end
 			if hiddenIn == "square" or hiddenIn == "squareDiag"
 				// The summit is an angle of the square (the 90° is implicit,
 				// never sought). The sought angle is a base one (45°): never
 				// given, it is the computed one (right isosceles triangle).
 				let hys = $Table()
-				@Question(demonstration)
+				return @Question(demonstration)
 					unit: °
 					premise: $tri.intro
 					hypotheses: $hys
@@ -94,7 +113,7 @@ ref SumAnglesTriangleIsoscelesSummit: macro(Number precision: 1, hiddenIn:, ?rig
 				end
 				let hys = $ shuffleList(hys0, shuffleSeed)
 
-				@Question(demonstration)
+				return @Question(demonstration)
 					unit: °
 					premise: $tri.intro
 					hypotheses: $hys
@@ -125,8 +144,9 @@ end
 Generate a sum of the angles proof on an isosceles triangle\: the summit angle is given and one of the two equal base angles is asked; the isosceles triangle can be hidden in $code(hiddenIn).$newline
 $code(\0?rightGiven) to generate a right isosceles triangle (the summit angle is 90°, base angles 45°)\: on a bare triangle the 90° is stated as a hypothesis (the square / squareDiag shapes state it themselves) — forced by $code(hiddenIn\: square) and $code(hiddenIn\: squareDiag).$newline
 $code(\0?alt) to add « $code(ABC est un triangle.) » and « $code(D'après la propriété de la somme des angles\,) » before the computation.
+$code(\0?trivial) to turn the question into a reading one\: the asked value is one of the given angles (stated in the statement) and the solution is that value, without reasoning — when no angle is stated (a square shape without $code(\0?rightGiven)) the question is redrawn.
 */
-ref SumAnglesTriangleIsoscelesBase: macro(Number precision: 1, hiddenIn:, ?rightGiven, ?alt)
+ref SumAnglesTriangleIsoscelesBase: macro(Number precision: 1, hiddenIn:, ?rightGiven, ?alt, ?trivial)
 	@QuestionFactory
 		parameters: do
 			- $Range(20, 80)
@@ -178,8 +198,13 @@ ref SumAnglesTriangleIsoscelesBase: macro(Number precision: 1, hiddenIn:, ?right
 				end
 			end
 			let hys = $ shuffleList(hys0, shuffleSeed)
+			if trivial
+				let qid = $empty
+				set qid = $b-$l-$which-$(repr(letters))-$hiddenIn-$shuffleSeed
+				return $ trivialQuestion(tri.intro, hys, hys, "°", $empty, letters, qid, shuffleSeed)
+			end
 
-			@Question(demonstration)
+			return @Question(demonstration)
 				unit: °
 				premise: $tri.intro
 				hypotheses: $hys
@@ -222,9 +247,10 @@ Generate a sum of the angles of a triangle proof\: two angles are given and the 
 	- $code(\0?square)\: with $code(\0?baseSought)\: the diagonal triangle is a 45°/45°/90° right isosceles triangle (the parallelogram is a square).
 	- $code(\0?any)\: generate a plain triangle (not right, not isosceles); it combines with $code(hiddenIn\: parallelogram).
 	- $code(\0?alt)\: add the lines « $code(ABC est un triangle.) » and « $code(D'après la propriété de la somme des angles\,) » before the computation (also through the delegated isosceles generators).
+	- $code(\0?trivial)\: turn the question into a reading one\: the asked value is one of the given angles (stated in the statement) — or the right angle when the premise states it (its 90° is not an hypothesis) — and the solution is that value, without reasoning (also through the delegated isosceles generators).
 end
 */
-SumAnglesTriangle: macro(Number precision: 1, hiddenIn:, ?rightSought, ?rightGiven, ?isoscelesHidden, ?isoscelesBase, ?isoscelesSummit, ?any, ?baseSought, ?rhombus, ?square, ?alt)
+SumAnglesTriangle: macro(Number precision: 1, hiddenIn:, ?rightSought, ?rightGiven, ?isoscelesHidden, ?isoscelesBase, ?isoscelesSummit, ?any, ?baseSought, ?rhombus, ?square, ?alt, ?trivial)
 	if isoscelesBase
 		if any
 			raise any is exclusive with the right and isosceles flags.
@@ -235,7 +261,7 @@ SumAnglesTriangle: macro(Number precision: 1, hiddenIn:, ?rightSought, ?rightGiv
 		if isoscelesHidden
 			raise isoscelesBase is exclusive with isoscelesHidden.
 		end
-		$ SumAnglesTriangleIsoscelesBase(precision: precision, rightGiven: rightGiven, hiddenIn: hiddenIn, alt: alt)
+		$ SumAnglesTriangleIsoscelesBase(precision: precision, rightGiven: rightGiven, hiddenIn: hiddenIn, alt: alt, trivial: trivial)
 	elseif isoscelesSummit
 		if any
 			raise any is exclusive with the right and isosceles flags.
@@ -246,7 +272,7 @@ SumAnglesTriangle: macro(Number precision: 1, hiddenIn:, ?rightSought, ?rightGiv
 		if isoscelesHidden
 			raise isoscelesSummit is exclusive with isoscelesHidden.
 		end
-		$ SumAnglesTriangleIsoscelesSummit(precision: precision, rightSought: rightSought, hiddenIn: hiddenIn, alt: alt)
+		$ SumAnglesTriangleIsoscelesSummit(precision: precision, rightSought: rightSought, hiddenIn: hiddenIn, alt: alt, trivial: trivial)
 	else
 		@QuestionFactory
 			parameters: do
@@ -337,11 +363,14 @@ SumAnglesTriangle: macro(Number precision: 1, hiddenIn:, ?rightSought, ?rightGiv
 				let targetName = $empty
 				let targetValue = $empty
 				let steps = $Table()
+				// the right angle stated by the premise ("triangle rectangle
+				// en A/C"), set in the plain mode below — read by the trivial
+				// variant to offer the 90° as an additional answer
+				let rightAtA = $false
+				let rightAtC = $false
 				if tri.mode == "plain"
 					let x2 = $empty
 					let v = $empty
-					let rightAtA = $false
-					let rightAtC = $false
 					if rightSought
 						set x2 = $ (20 + 60*r/100)
 						set x2 = $ (x2 / precision).floor() * precision
@@ -566,7 +595,37 @@ SumAnglesTriangle: macro(Number precision: 1, hiddenIn:, ?rightSought, ?rightGiv
 					end
 				end
 				let hys = $ shuffleList(hys0, shuffleSeed)
-				@Question(demonstration)
+				if trivial
+					// the trivial answer is one of the stated angles; when the
+					// premise states the right angle ("triangle rectangle en
+					// A/C"), its 90° is not an hypothesis but is still stated —
+					// offered as an additional answer
+					let cands = $Table()
+					for h in hys
+						run $ Table.append(cands, h)
+					end
+					if rightAtA or rightAtC
+						let extra = $empty
+						if rightAtA
+							set extra = do
+								name: $B$A$C
+								value: 90
+								type: angle
+							end
+						else
+							set extra = do
+								name: $A$C$B
+								value: 90
+								type: angle
+							end
+						end
+						run $ Table.append(cands, extra)
+					end
+					let qid = $empty
+					set qid = $a1-$r-$l-$rightPos-$x-$(repr(letters))-$hiddenIn-$shuffleSeed
+					return $ trivialQuestion(premise, hys, cands, "°", $empty, letters, qid, shuffleSeed)
+				end
+				return @Question(demonstration)
 					unit: °
 					premise: $premise
 					hypotheses: $hys

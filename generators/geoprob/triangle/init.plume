@@ -12,7 +12,7 @@ let letters from $import(../../geo/utils)
 let Range from $import(../../../core/parameters/range)
 let Choice from $import(../../../core/parameters/set)
 
-let splitLength, shuffleList from $import(../utils)
+let splitLength, shuffleList, trivialQuestion from $import(../utils)
 
 let pages = $import(pages) // Should be in render
 let m = macro(x) $pages.formula($x, processor: ascii)
@@ -20,9 +20,10 @@ let m = macro(x) $pages.formula($x, processor: ascii)
 /*
 Generate a Chasles relation proof in a plain triangle\: a side is split into two parts at a point $code(I) of its segment (both parts given), and the whole side is asked — the student rebuilds it by adding the two parts, no theorem involved.$newline
 The plain triangle version of the $code(PythagoreaChaslesFirst/Last) wrappers.$newline
+$code(\0?trivial) to turn the question into a reading one\: the asked value is one of the two given parts (stated in the statement) and the solution is that value, without reasoning.$newline
 $code(\0?right) makes the triangle a right one\: the premise says « triangle rectangle en $code(C) », like the Pythagorean exercises — the proof stays the single Chasles relation, the right angle only lures the student towards Pythagoras.
 */
-TriangleChaslesFirst: macro(approx:, unit:\s, ?easy, ?medium, ?right)
+TriangleChaslesFirst: macro(approx:, unit:\s, ?easy, ?medium, ?trivial, ?right)
 	@QuestionFactory
 		parameters: do
 			if easy
@@ -70,6 +71,11 @@ TriangleChaslesFirst: macro(approx:, unit:\s, ?easy, ?medium, ?right)
 				end
 			end
 			let hys = $ shuffleList(hys0, shuffleSeed)
+			if trivial
+				let qid = $empty
+				set qid = $whole-$pos-$(repr(letters))-$unit-$shuffleSeed$rightTag
+				return $ trivialQuestion(prem, hys, hys, unit, approx, letters, qid, shuffleSeed)
+			end
 			return @Question(demonstration)
 				unit: $unit
 				approx: $approx
@@ -107,9 +113,10 @@ end
 /*
 Generate a Chasles relation proof in a plain triangle\: the whole side is given and split at a point $code(I)\: the sought length is the remaining part — the student takes the difference between the whole and the given part, no theorem involved.$newline
 The plain triangle version of the $code(PythagoreaChaslesFirst/Last) wrappers.$newline
+$code(\0?trivial) to turn the question into a reading one\: the asked value is one of the given lengths (the whole side or the given part, stated in the statement) and the solution is that value, without reasoning.$newline
 $code(\0?right) makes the triangle a right one\: the premise says « triangle rectangle en $code(C) », like the Pythagorean exercises — the proof stays the single Chasles relation, the right angle only lures the student towards Pythagoras.
 */
-TriangleChaslesLast: macro(approx:, unit:\s, ?easy, ?medium, ?right)
+TriangleChaslesLast: macro(approx:, unit:\s, ?easy, ?medium, ?trivial, ?right)
 	@QuestionFactory
 		parameters: do
 			if easy
@@ -157,6 +164,11 @@ TriangleChaslesLast: macro(approx:, unit:\s, ?easy, ?medium, ?right)
 				end
 			end
 			let hys = $ shuffleList(hys0, shuffleSeed)
+			if trivial
+				let qid = $empty
+				set qid = $whole-$pos-$(repr(letters))-$unit-$shuffleSeed$rightTag
+				return $ trivialQuestion(prem, hys, hys, unit, approx, letters, qid, shuffleSeed)
+			end
 			return @Question(demonstration)
 				unit: $unit
 				approx: $approx

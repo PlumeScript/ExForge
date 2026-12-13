@@ -24,7 +24,7 @@ let m = macro(x) $pages.formula($x, processor: ascii)
 Generate a Chasles + Pythagorean proof\: one given length of the source question is split into two parts at a point $code(I) of its segment (both parts given), and the target stays the source target — the student rebuilds the whole with Chasles, then applies Pythagoras.$newline
 $posParam(Generator, sourceGenerator, 1) the source question generator (a $code(PythagoreaDirect1/2) or a $code(PythagoreaIsoscelesDirect1/2)).$newline
 The split length must be a plain integer >= 2, otherwise the question is rejected and the factory redraws (irrational sources are then never drawn).
-$code(\0?trivial) to turn the question into a reading one\: the asked value is one of the given lengths of the final statement (a kept length or one of the two parts) and the solution is that value, without reasoning.
+$code(\0?trivial) to turn the question into a reading one\: the asked value is one of the given lengths of the final statement (a kept length or one of the two parts) and the solution states it is trivial, then gives that value, without reasoning.
 */
 PythagoreaChaslesFirst: macro(sourceGenerator, ?trivial)
 	@QuestionFactory
@@ -156,7 +156,7 @@ end
 Generate a Pythagorean + Chasles proof\: the target of the source question is split into two parts at a point $code(I) of its segment (one part given, the other is the target) — the student applies Pythagoras, then Chasles.$newline
 $posParam(Generator, sourceGenerator, 1) the source question generator (a $code(PythagoreaDirect1/2) or a $code(PythagoreaIsoscelesDirect1/2)).$newline
 The target length must be a plain integer >= 2, otherwise the question is rejected and the factory redraws (an irrational target is then never drawn — e.g. a Direct source without `?rational` or any Isosceles source is a dead source, the factory only draws its other leaves).
-$code(\0?trivial) to turn the question into a reading one\: the asked value is one of the given lengths of the final statement (a source length or the given part) and the solution is that value, without reasoning.
+$code(\0?trivial) to turn the question into a reading one\: the asked value is one of the given lengths of the final statement (a source length or the given part) and the solution states it is trivial, then gives that value, without reasoning.
 */
 PythagoreaChaslesLast: macro(sourceGenerator, ?trivial)
 	@QuestionFactory
@@ -248,7 +248,7 @@ end
 /*
 Chasles midpoint variant, first step\: one of the given lengths is a half segment whose midpoint is a key point of the figure (the foot of the altitude of an isosceles triangle, the intersection of the diagonals of a rhombus or a square); the whole segment is given instead, so the student must halve it before using Pythagoras.$newline
 $posParam(Generator, sourceGenerator, 1) the source question generator, whose figure must carry the midpoint (a $code(PythagoreaDirect1/2) with $code(hiddenIn\: heightIso) or $code(rhombus), a $code(PythagoreaIsoscelesDirect1/2) with $code(hiddenIn\: squareDiag), ...); the figure is read from the source question, so a source drawing several midpoint figures ($code(hiddenIn\: [heightIso\, rhombus])) works too. The source must give one of the halved segments as a hypothesis; a source whose figure carries no midpoint (plain triangle, non isosceles height, rectangle) raises on its first draw.
-$code(\0?trivial) to turn the question into a reading one\: the asked value is one of the given lengths of the final statement (the whole segment or a kept length) and the solution is that value, without reasoning.
+$code(\0?trivial) to turn the question into a reading one\: the asked value is one of the given lengths of the final statement (the whole segment or a kept length) and the solution states it is trivial, then gives that value, without reasoning.
 */
 PythagoreaChaslesMidFirst: macro(sourceGenerator, ?trivial)
 	@QuestionFactory
@@ -369,7 +369,7 @@ end
 /*
 Chasles midpoint variant, last step\: the sought length is a half segment whose midpoint is a key point of the figure (the foot of the altitude of an isosceles triangle, the intersection of the diagonals of a rhombus or a square); the whole segment is asked instead, so the student must double the half found after using Pythagoras.$newline
 $posParam(Generator, sourceGenerator, 1) the source question generator, whose figure must carry the midpoint and whose target is one of the halved segments (a $code(PythagoreaDirect2) with $code(hiddenIn\: heightIso) or $code(rhombus), a $code(PythagoreaIsoscelesDirect2) with $code(hiddenIn\: squareDiag), ...); the figure is read from the source question, so a source drawing several midpoint figures ($code(hiddenIn\: [heightIso\, rhombus])) works too. A source whose figure carries no midpoint (plain triangle, non isosceles height, rectangle) raises on its first draw.
-$code(\0?trivial) to turn the question into a reading one\: the asked value is the given half segment (stated in the statement) and the solution is that value, without reasoning.
+$code(\0?trivial) to turn the question into a reading one\: the asked value is the given half segment (stated in the statement) and the solution states it is trivial, then gives that value, without reasoning.
 */
 PythagoreaChaslesMidLast: macro(sourceGenerator, ?trivial)
 	@QuestionFactory

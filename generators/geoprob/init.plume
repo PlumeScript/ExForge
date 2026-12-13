@@ -20,7 +20,7 @@ Geometry proof exercises: the question describes a figure in text and asks for a
 	- $code(sourceGenerator) is the source question of the wrapper macros (the $code(PythagoreaChasles*) wrappers, $code(PythagoreaDirectFormula)/$code(PythagoreaDirect1Solving) and the $code(SumAngles*Enigm) ones) — each wrapper turns the source question into a variant of it and specifies the generators it accepts.
 	- $code(precision) is the step (in degrees) the angle measures are multiples of.
 	- $code(\0?easy) and $code(\0?medium) lower the range of the values (default is the widest range).
-	- $code(\0?trivial) turns a question into a reading one\: the asked value is one already stated in the statement (a side or an angle — the right angle when the premise states it) and the solution is that value, without any reasoning. Available on the Pythagorean, Chasles and sum-of-the-angles generators (not on the equilateral triangle and the yes/no enigma ones).
+	- $code(\0?trivial) turns a question into a reading one\: the asked value is one already stated in the statement (a side or an angle — the right angle when the premise states it) and the solution states it is trivial, then gives that value, without any reasoning. Available on the Pythagorean, Chasles and sum-of-the-angles generators (not on the equilateral triangle and the yes/no enigma ones).
 end
 ]end
 

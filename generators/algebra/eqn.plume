@@ -28,6 +28,7 @@ $Param(String[], opps, Table(+)) the operations applied, in order, to both sides
 @InfosList
 	- $code(+) and $code(-) add or remove a number from both sides.
 	- $code(+x) and $code(-x) add or remove a multiple of the left expression from both sides, so that the variable appears on both sides (e.g. $formula(6i = 9 + 5i)).
+	- $code(+x/n) and $code(-x/n)\: add or remove the left expression divided by the drawn value $formula(n) from both sides, so that the variable appears on both sides with a fractional coefficient (e.g. $formula(c = 1 + c/2)).
 	- $code(*) multiply both sides by a number.
 	- $code(/) divide both sides by a number (the right side is then generally a fraction).
 	- $code(%) like $code(/), but the solution is scaled by the value first, so the right side is not divided by it (an integer right side for $code(integer) solutions).
@@ -40,12 +41,36 @@ $Param(String[], oppsSwitch, \(+\, -\)) the operations whose term order is drawn
 
 The question also carries $code(solveSteps)\: the inverse operations applied to the left side only, in solving order — consumed by $ParamSet(reduceBoth).$newline
 An unknown operation, or a $code(^2) operation that is not first, raises an error.$newline
-A draw whose left side cancels to $formula(0) is rejected (redrawn).$newline
+A draw whose left side cancels to $formula(0) is rejected (redrawn); with $code(+x/n) or $code(-x/n), a draw whose two sides show the same fraction denominator is rejected too (redrawn).$newline
 $code(\0?lightSolution) to display one line per operation instead of two.$newline
 $code(\0?switch) to display the equation with its sides swapped.
 
 Todo\: irrationnal distractor & solutions
 */
+// Collect, in acc, the number denominators appearing under a div node of the
+// expression tree — the fraction denominators shown on one side of the
+// equation. Private (not exported).
+macro collectDenoms(x, acc)
+	if type(x) == "table" and x.kind?
+		if x.kind == "div"
+			if type(x.right) == "table" and x.right.kind? == "number"
+				let d = $ x.right.left
+				if d != 1
+					run $ Table.append(acc, d)
+				end
+			elseif type(x.right) == "number" and x.right != 1
+				run $ Table.append(acc, x.right)
+			end
+		end
+		if type(x.left) == "table"
+			run $ collectDenoms(x.left, acc)
+		end
+		if type(x.right) == "table"
+			run $ collectDenoms(x.right, acc)
+		end
+	end
+end
+
 ref eqn: macro(opps:, style: classic, solution: integer, oppsSwitch: (+, -), ?lightSolution, ?switch)
 	if not opps
 		set opps = $Table(+)
@@ -56,7 +81,7 @@ ref eqn: macro(opps:, style: classic, solution: integer, oppsSwitch: (+, -), ?li
 			raise `opp` must be first.
 		end
 
-		if opp != "+" and opp != "+x" and opp != "-" and opp != "-x" and opp != "*" and opp != "/"and opp != "%" and opp != "^2i" and opp != "^2q" and opp != "^2c"
+		if opp != "+" and opp != "+x" and opp != "+x/n" and opp != "-" and opp != "-x" and opp != "-x/n" and opp != "*" and opp != "/"and opp != "%" and opp != "^2i" and opp != "^2q" and opp != "^2c"
 			raise Unknown opp `$opp`.
 		end
 	end
@@ -97,6 +122,14 @@ ref eqn: macro(opps:, style: classic, solution: integer, oppsSwitch: (+, -), ?li
 			let left  = $ s(name)
 			let namefactor = 1
 
+			// (plume: only empty is falsy — "false" is a truthy string)
+			let fractionOps = $empty
+			for i in seq(len(opps))
+				if opps[i] == "+x/n" or opps[i] == "-x/n"
+					set fractionOps = true
+				end
+			end
+
 			for i in seq(len(opps))
 				if opps[i] == "%"
 					set x *= $ values[i]
@@ -119,6 +152,14 @@ ref eqn: macro(opps:, style: classic, solution: integer, oppsSwitch: (+, -), ?li
 				elseif opps[i] == "+x"
 					if values[i] + namefactor == 0
 						set values[i] -= $namefactor
+					end
+				elseif opps[i] == "-x/n"
+					// The term subtracted is left/n: it cancels the left side
+					// only when the drawn denominator equals the fraction
+					// coefficient built by a preceding % (namefactor = 1/v).
+					let coef = $ 1 / values[i]
+					if coef == namefactor
+						set values[i] += 1
 					end
 				elseif opps[i] == "^2c"
 					set left = $ left^2
@@ -156,6 +197,18 @@ ref eqn: macro(opps:, style: classic, solution: integer, oppsSwitch: (+, -), ?li
 						else
 							set members[k] = $ (-values[i] * left + members[k]).reduce()
 						end
+					elseif opps[i] == "+x/n"
+						if order == 1
+							set members[k] = $ members[k] + left / values[i]
+						else
+							set members[k] = $ (left / values[i] + members[k]).reduce()
+						end
+					elseif opps[i] == "-x/n"
+						if order == 1
+							set members[k] = $ members[k] - left / values[i]
+						else
+							set members[k] = $ (members[k] - left / values[i]).reduce()
+						end
 					elseif opps[i] == "*"
 						if order == 1
 							set members[k] = $ members[k] * values[i]
@@ -172,14 +225,35 @@ ref eqn: macro(opps:, style: classic, solution: integer, oppsSwitch: (+, -), ?li
 
 			let ll = $ members.l.reduce()
 
+			// With the +x/n / -x/n operations, reject a draw whose two sides
+			// show the same fraction denominator ("c/2 = 1 + c/2" style —
+			// same denominator on both sides would look artificial); the
+			// denominators come from the crossing between the drawn
+			// denominators and the rational solution a/b.
+			let sharedDenom = $empty
+			if fractionOps
+				let ld = $Table()
+				run $ collectDenoms(ll, ld)
+				let rd = $Table()
+				run $ collectDenoms(members.r, rd)
+				for i in seq(1, len(ld))
+					for j in seq(1, len(rd))
+						if ld[i] == rd[j]
+							set sharedDenom = true
+						end
+					end
+				end
+			end
+
 			if switch
 				set members.l, members.r = ($members.r, $members.l)
 			end
 
 			let solveSteps = $Table()
-			if ll.kind == "number" and ll.left == 0
+			if (ll.kind == "number" and ll.left == 0) or sharedDenom
 				// The left side fully cancels (e.g. +x 3 then -x 4): the
-				// question would read "0 = ..." — reject the draw.
+				// question would read "0 = ..." — reject the draw. Same for
+				// a draw sharing a fraction denominator on both sides.
 			else
 				@Question(eqn)
 					lightSolution: $lightSolution
@@ -209,6 +283,16 @@ ref eqn: macro(opps:, style: classic, solution: integer, oppsSwitch: (+, -), ?li
 									set members[k] += $ values[i] * left
 									if k == "l"
 										run $ Table.append(solveSteps, ("+", values[i] * left))
+									end
+								elseif opps[i] == "+x/n"
+									set members[k] -= $ left / values[i]
+									if k == "l"
+										run $ Table.append(solveSteps, ("-", left / values[i]))
+									end
+								elseif opps[i] == "-x/n"
+									set members[k] += $ left / values[i]
+									if k == "l"
+										run $ Table.append(solveSteps, ("+", left / values[i]))
 									end
 								elseif opps[i] == "*"
 									set members[k] /= $values[i]

@@ -55,8 +55,8 @@ Build the « trivial » variant of a demonstration question (the `?trivial` flag
 of the geoprob generators): the premise and the given values are kept as they
 are, the asked value becomes one of the values already stated in the statement
 (`cands`, drawn among with `seed` — the first one when the seed is empty), and
-the solution states it is trivial (« C'est trivial. ») then gives that value
-alone, a single equation without any reasoning.
+the solution gives that value prefixed by « Trivial : » — a single equation
+line without any reasoning.
 Returns empty when no value is stated (`cands` empty): the factory redraws.
 */
 ref trivialQuestion: macro(premise, hys, cands, unit, approx, letters, id, seed)
@@ -75,7 +75,7 @@ ref trivialQuestion: macro(premise, hys, cands, unit, approx, letters, id, seed)
 		set step = do
 			type: eqn
 			- do
-				l: \\widehat{$pick.name}
+				l: Trivial : \\widehat{$pick.name}
 				r: $pick.value
 			end
 		end
@@ -83,7 +83,7 @@ ref trivialQuestion: macro(premise, hys, cands, unit, approx, letters, id, seed)
 		set step = do
 			type: eqn
 			- do
-				l: $pick.name
+				l: Trivial : $pick.name
 				r: $pick.value
 			end
 		end
@@ -100,10 +100,6 @@ ref trivialQuestion: macro(premise, hys, cands, unit, approx, letters, id, seed)
 		end
 		letters: $letters
 		steps: do
-			- do
-				type: sentence
-				- C'est trivial.
-			end
 			- $step
 		end
 		id: $id

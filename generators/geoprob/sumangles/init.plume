@@ -26,7 +26,7 @@ With $code(square) and $code(squareDiag), the sought angle is a base one (45°)\
 $code(\0?rightSought) to generate a right isosceles triangle (the sought summit angle is 90°, base angles 45°).$newline
 $code(\0?alt) to add « $code(ABC est un triangle.) » and « $code(D'après la propriété de la somme des angles\,) » before the computation.$newline
 The equilateral case (the 60° base angles) is rejected.
-$code(\0?trivial) to turn the question into a reading one\: the asked value is the given base angle (stated in the statement) and the solution states it is trivial, then gives that value, without reasoning — the square shapes state no angle, they are redrawn.
+$code(\0?trivial) to turn the question into a reading one\: the asked value is the given base angle (stated in the statement) and the solution gives « Trivial : value », without reasoning — the square shapes state no angle, they are redrawn.
 */
 ref SumAnglesTriangleIsoscelesSummit: macro(Number precision: 1, hiddenIn:, ?rightSought, ?alt, ?trivial)
 	@QuestionFactory
@@ -144,7 +144,7 @@ end
 Generate a sum of the angles proof on an isosceles triangle\: the summit angle is given and one of the two equal base angles is asked; the isosceles triangle can be hidden in $code(hiddenIn).$newline
 $code(\0?rightGiven) to generate a right isosceles triangle (the summit angle is 90°, base angles 45°)\: on a bare triangle the 90° is stated as a hypothesis (the square / squareDiag shapes state it themselves) — forced by $code(hiddenIn\: square) and $code(hiddenIn\: squareDiag).$newline
 $code(\0?alt) to add « $code(ABC est un triangle.) » and « $code(D'après la propriété de la somme des angles\,) » before the computation.
-$code(\0?trivial) to turn the question into a reading one\: the asked value is one of the given angles (stated in the statement) and the solution states it is trivial, then gives that value, without reasoning — when no angle is stated (a square shape without $code(\0?rightGiven)) the question is redrawn.
+$code(\0?trivial) to turn the question into a reading one\: the asked value is one of the given angles (stated in the statement) and the solution gives « Trivial : value », without reasoning — when no angle is stated (a square shape without $code(\0?rightGiven)) the question is redrawn.
 */
 ref SumAnglesTriangleIsoscelesBase: macro(Number precision: 1, hiddenIn:, ?rightGiven, ?alt, ?trivial)
 	@QuestionFactory
@@ -247,7 +247,7 @@ Generate a sum of the angles of a triangle proof\: two angles are given and the 
 	- $code(\0?square)\: with $code(\0?baseSought)\: the diagonal triangle is a 45°/45°/90° right isosceles triangle (the parallelogram is a square).
 	- $code(\0?any)\: generate a plain triangle (not right, not isosceles); it combines with $code(hiddenIn\: parallelogram).
 	- $code(\0?alt)\: add the lines « $code(ABC est un triangle.) » and « $code(D'après la propriété de la somme des angles\,) » before the computation (also through the delegated isosceles generators).
-	- $code(\0?trivial)\: turn the question into a reading one\: the asked value is one of the given angles (stated in the statement) — or the right angle when the premise states it (its 90° is not an hypothesis) — and the solution states it is trivial, then gives that value, without reasoning (also through the delegated isosceles generators).
+	- $code(\0?trivial)\: turn the question into a reading one\: the asked value is one of the given angles (stated in the statement) — or the right angle when the premise states it (its 90° is not an hypothesis) — and the solution gives « Trivial : value », without reasoning (also through the delegated isosceles generators).
 end
 */
 SumAnglesTriangle: macro(Number precision: 1, hiddenIn:, ?rightSought, ?rightGiven, ?isoscelesHidden, ?isoscelesBase, ?isoscelesSummit, ?any, ?baseSought, ?rhombus, ?square, ?alt, ?trivial)

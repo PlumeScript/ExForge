@@ -23,7 +23,7 @@ let FactNumberCls from $import(../../../core/utils/factNumber)
 /*
 Generate a Pythagorean theorem proof\: the right triangle hidden in $code(hiddenIn) has its two legs given and the hypotenuse is asked.$newline
 $code(\0?rational) to draw a Pythagorean triplet (a multiple of 3-4-5) instead of two integers.
-$code(\0?trivial) to turn the question into a reading one\: the asked value is one of the two given legs (stated in the statement) and the solution states it is trivial, then gives that value, without reasoning.
+$code(\0?trivial) to turn the question into a reading one\: the asked value is one of the two given legs (stated in the statement) and the solution gives « Trivial : value », without reasoning.
 */
 PythagoreaDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational, ?trap, ?trivial)
 	if trap and hiddenIn and hiddenIn != "triangle"
@@ -122,7 +122,7 @@ end
 /*
 Generate a Pythagorean theorem proof\: the right triangle hidden in $code(hiddenIn) has a leg and the hypotenuse given, the other leg is asked.$newline
 $code(\0?rational) to draw a Pythagorean triplet (a multiple of 3-4-5) instead of two integers.
-$code(\0?trivial) to turn the question into a reading one\: the asked value is one of the two given lengths (stated in the statement) and the solution states it is trivial, then gives that value, without reasoning.
+$code(\0?trivial) to turn the question into a reading one\: the asked value is one of the two given lengths (stated in the statement) and the solution gives « Trivial : value », without reasoning.
 */
 PythagoreaDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?rational, ?trap, ?trivial)
 	if trap and hiddenIn and hiddenIn != "triangle"
@@ -220,7 +220,7 @@ end
 
 /*
 Generate a Pythagorean theorem proof on a right isosceles triangle hidden in $code(hiddenIn)\: a leg is given and the hypotenuse (an irrational length) is asked.
-$code(\0?trivial) to turn the question into a reading one\: the asked value is the given leg (stated in the statement) and the solution states it is trivial, then gives that value, without reasoning.
+$code(\0?trivial) to turn the question into a reading one\: the asked value is the given leg (stated in the statement) and the solution gives « Trivial : value », without reasoning.
 */
 PythagoreaIsoscelesDirect1: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?trivial)
 	@QuestionFactory
@@ -294,7 +294,7 @@ end
 
 /*
 Generate a Pythagorean theorem proof on a right isosceles triangle hidden in $code(hiddenIn)\: the hypotenuse (an irrational length) is given and a leg is asked.
-$code(\0?trivial) to turn the question into a reading one\: the asked value is the given hypotenuse (stated in the statement) and the solution states it is trivial, then gives that value, without reasoning.
+$code(\0?trivial) to turn the question into a reading one\: the asked value is the given hypotenuse (stated in the statement) and the solution gives « Trivial : value », without reasoning.
 */
 PythagoreaIsoscelesDirect2: macro(approx:, unit:\s, hiddenIn:, ?easy, ?medium, ?trivial)
 	@QuestionFactory
@@ -368,7 +368,7 @@ end
 
 /*
 Generate a Pythagorean theorem proof on a right triangle with its circumcenter\: the radius (half the hypotenuse) and a leg are given, the other leg is asked; the student must double the radius to recover the hypotenuse first.
-$code(\0?trivial) to turn the question into a reading one\: the asked value is one of the two given lengths (the radius or the leg, stated in the statement) and the solution states it is trivial, then gives that value, without reasoning.
+$code(\0?trivial) to turn the question into a reading one\: the asked value is one of the two given lengths (the radius or the leg, stated in the statement) and the solution gives « Trivial : value », without reasoning.
 */
 PythagoreaCirc1: macro(approx:, unit:\s, ?easy, ?medium, ?trivial)
 	@QuestionFactory
@@ -464,7 +464,7 @@ end
 
 /*
 Generate a Pythagorean theorem proof on a right triangle with its circumcenter\: the two legs are given and the radius (half the hypotenuse) is asked; the student must halve the hypotenuse found after Pythagoras.
-$code(\0?trivial) to turn the question into a reading one\: the asked value is one of the two given legs (stated in the statement) and the solution states it is trivial, then gives that value, without reasoning.
+$code(\0?trivial) to turn the question into a reading one\: the asked value is one of the two given legs (stated in the statement) and the solution gives « Trivial : value », without reasoning.
 */
 PythagoreaCirc2: macro(approx:, unit:\s, ?easy, ?medium, ?trivial)
 	@QuestionFactory

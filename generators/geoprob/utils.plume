@@ -75,7 +75,7 @@ ref trivialQuestion: macro(premise, hys, cands, unit, approx, letters, id, seed)
 		set step = do
 			type: eqn
 			- do
-				l: Trivial : \\widehat{$pick.name}
+				l: \\text{Trivial : }\\widehat{$pick.name}
 				r: $pick.value
 			end
 		end
@@ -83,7 +83,7 @@ ref trivialQuestion: macro(premise, hys, cands, unit, approx, letters, id, seed)
 		set step = do
 			type: eqn
 			- do
-				l: Trivial : $pick.name
+				l: \\text{Trivial : }$pick.name
 				r: $pick.value
 			end
 		end

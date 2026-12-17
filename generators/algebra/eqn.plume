@@ -68,11 +68,12 @@ An unknown operation, or a $code(^2) operation that is not first, raises an erro
 A draw whose left side cancels to $formula(0) is rejected (redrawn); with $code(+x/n) or $code(-x/n), a draw whose two sides show the same fraction denominator is rejected too (redrawn).$newline
 $code(*) must not precede $code(+x/n) or $code(-x/n) (an error is raised): with $code(*) first, every draw would end up sharing its fraction denominator with the other side.$newline
 $code(\0?lightSolution) to display one line per operation instead of two.$newline
+$code(\0?minusOne) ignores $code(opps), $code(oppsSwitch), $code(solution) and $code(switch) and generates a one-sided first-degree equation with the coefficient of the unknown fixed at $formula(-1)\: $formula(-x + m = p), with the solution drawn between $formula(-10) and $formula(10) and $formula(m) between $formula(1) and $formula(9) (the right side being $formula(m) minus the solution). The solving steps are written by hand, on the pattern of the sumAngle factories: restatement of the equation, then $formula(-x = p - m), then $formula(x = m - p). $code(solveSteps) carries the two inverse operations (subtract $formula(m), then multiply by $formula(-1)), compatible with $ParamSet(reduceBoth).
 $code(\0?switch) to display the equation with its sides swapped.
 
 Todo\: irrationnal distractor & solutions
 */
-ref eqn: macro(opps:, style: classic, solution: integer, oppsSwitch: (+, -), ?lightSolution, ?switch)
+ref eqn: macro(opps:, style: classic, solution: integer, oppsSwitch: (+, -), ?lightSolution, ?switch, ?minusOne)
 	if not opps
 		set opps = $Table(+)
 	end
@@ -95,257 +96,313 @@ ref eqn: macro(opps:, style: classic, solution: integer, oppsSwitch: (+, -), ?li
 		end
 	end
 
-	@QuestionFactory
-		parameters: do
-			- $Range(-10, 10)
-			if solution == "rationnal"
-				- $Choice(2, 10)
-			else
-				- $Choice(0)
+	if minusOne
+		// One-sided first-degree equation, the coefficient of the unknown
+		// fixed at -1: -x + m = p (the unknown appears on one side only).
+		// The solution a is drawn between -10 and 10, m between 1 and 9,
+		// and p = m - a. The steps are written by hand, on the pattern of
+		// the sumAngle* factories below.
+		@QuestionFactory
+			parameters: do
+				- $Range(-10, 10)
+				- $Range(1, 9)
 			end
-			for i in seq(len(opps))
-				- $Range(2, 10)
+			hyperParameters: do
+				- $variableNames[style]
 			end
-			for i in seq(len(opps))
-				if Table.find(oppsSwitch, opps[i])
-					- $Choice(0, 1)
-				else
-					- $Choice(0)
-				end
-			end
-		end
-		hyperParameters: do
-			- $variableNames[style]
-		end
-		get: macro(a, b, ...values)
-			let x = if solution == "integer"
-				$a
-			elseif solution == "rationnal"
-				if a%b == 0
-					set b += 1
-				end
-				$ s(a)/b
-			end
+			get: macro(a, m, x)
+				let p = $ m - a
+				// "-x" on its own: the -1 factor reduced separately. The
+				// constant m is then added WITHOUT reducing the whole sum —
+				// reduce() sorts the constant first and would render "m - x".
+				let negx = $ (s(x) * (-1)).reduce()
+				let lhs = $ negx + s(m)
 
-			let name = $Table.at($values, -1)
-			let left  = $ s(name)
-			let namefactor = 1
+				let solveSteps = $Table()
+				run $ Table.append(solveSteps, ("-", m))
+				run $ Table.append(solveSteps, ("\\times", -1))
 
-			// (plume: only empty is falsy — "false" is a truthy string)
-			let fractionOps = $empty
-			for i in seq(len(opps))
-				if opps[i] == "+x/n" or opps[i] == "-x/n"
-					set fractionOps = true
-				end
-			end
-
-			for i in seq(len(opps))
-				if opps[i] == "%"
-					set x *= $ values[i]
-					set namefactor /=  $values[i]
-				elseif opps[i] == "*"
-					set namefactor *=  $values[i]
-				elseif opps[i] == "^2i"
-					set left = $ left^2
-					set x = $ x^2 + values[i]
-					while solution == "integer" and (x^0.5).floor() == x^0.5
-						set x += 1
-					end
-				elseif opps[i] == "^2q"
-					set left = $ left^2
-					set x = $ x^2
-				elseif opps[i] == "-x"
-					if values[i] - namefactor == 0
-						set values[i] += $namefactor
-					end
-				elseif opps[i] == "+x"
-					if values[i] + namefactor == 0
-						set values[i] -= $namefactor
-					end
-				elseif opps[i] == "-x/n"
-					// The term subtracted is left/n: it cancels the left side
-					// only when the drawn denominator equals the fraction
-					// coefficient built by a preceding % (namefactor = 1/v).
-					let coef = $ 1 / values[i]
-					if coef == namefactor
-						set values[i] += 1
-					end
-				elseif opps[i] == "^2c"
-					set left = $ left^2
-					set x = $ -x.abs()
-				end
-			end
-
-			let right = $ s(x)
-
-			let members = (l:$left, r:$right)
-			for i in seq(len(opps))
-				let order = $values[len(opps)+i]
-				for k, member in items(members)
-					if opps[i] == "+"
-						if order == 1
-							set members[k] = $ members[k] + values[i]
-						else
-							set members[k] = $ values[i] + members[k]
-						end
-					elseif opps[i] == "+x"
-						if order == 1
-							set members[k] = $ members[k] + values[i] * left
-						else
-							set members[k] = $ (values[i] * left + members[k]).reduce()
-						end
-					elseif opps[i] == "-"
-						if order == 1
-							set members[k] = $ members[k] - values[i]
-						else
-							set members[k] = $ -values[i] + members[k]
-						end
-					elseif opps[i] == "-x"
-						if order == 1
-							set members[k] = $ members[k] - values[i] * left
-						else
-							set members[k] = $ (-values[i] * left + members[k]).reduce()
-						end
-					elseif opps[i] == "+x/n"
-						if order == 1
-							set members[k] = $ members[k] + left / values[i]
-						else
-							set members[k] = $ (left / values[i] + members[k]).reduce()
-						end
-					elseif opps[i] == "-x/n"
-						if order == 1
-							set members[k] = $ members[k] - left / values[i]
-						else
-							set members[k] = $ (members[k] - left / values[i]).reduce()
-						end
-					elseif opps[i] == "*"
-						if order == 1
-							set members[k] = $ members[k] * values[i]
-						else
-							set members[k] = $ values[i] * members[k]
-						end
-					elseif opps[i] == "/" or opps[i] == "%"
-						set members[k] /= $values[i]
-					end
-				end
-			end
-
-			set members.r = $members.r.reduce()
-
-			let ll = $ members.l.reduce()
-
-			// With the +x/n / -x/n operations, reject a draw whose two sides
-			// show the same fraction denominator ("c/2 = 1 + c/2" style —
-			// same denominator on both sides would look artificial); the
-			// denominators come from the crossing between the drawn
-			// denominators and the rational solution a/b.
-			let sharedDenom = $empty
-			if fractionOps
-				let ld = $Table()
-				run $ collectDenoms(ll, ld)
-				let rd = $Table()
-				run $ collectDenoms(members.r, rd)
-				for i in seq(1, len(ld))
-					for j in seq(1, len(rd))
-						if ld[i] == rd[j]
-							set sharedDenom = true
-						end
-					end
-				end
-			end
-
-			if switch
-				set members.l, members.r = ($members.r, $members.l)
-			end
-
-			let solveSteps = $Table()
-			if (ll.kind == "number" and ll.left == 0) or sharedDenom
-				// The left side fully cancels (e.g. +x 3 then -x 4): the
-				// question would read "0 = ..." — reject the draw. Same for
-				// a draw sharing a fraction denominator on both sides.
-			else
 				@Question(eqn)
 					lightSolution: $lightSolution
 					steps: do
 						- do
-							l: $members.l
-							r: $members.r
+							l: $ lhs
+							r: $ s(p)
 						end
-						for i in seq(len(opps), 1, -1)
-							for k, member in items(members)
-								if opps[i] == "+"
-									set members[k] -= $values[i]
-									if k == "l"
-										run $ Table.append(solveSteps, ("-", values[i]))
-									end
-								elseif opps[i] == "+x"
-									set members[k] -= $ values[i] * left
-									if k == "l"
-										run $ Table.append(solveSteps, ("-", values[i] * left))
-									end
-								elseif opps[i] == "-"
-									set members[k] += $values[i]
-									if k == "l"
-										run $ Table.append(solveSteps, ("+", values[i]))
-									end
-								elseif opps[i] == "-x"
-									set members[k] += $ values[i] * left
-									if k == "l"
-										run $ Table.append(solveSteps, ("+", values[i] * left))
-									end
-								elseif opps[i] == "+x/n"
-									set members[k] -= $ left / values[i]
-									if k == "l"
-										run $ Table.append(solveSteps, ("-", left / values[i]))
-									end
-								elseif opps[i] == "-x/n"
-									set members[k] += $ left / values[i]
-									if k == "l"
-										run $ Table.append(solveSteps, ("+", left / values[i]))
-									end
-								elseif opps[i] == "*"
-									set members[k] /= $values[i]
-									if k == "l"
-										run $ Table.append(solveSteps, ("\\div", values[i]))
-									end
-								elseif opps[i] == "/" or opps[i] == "%"
-									set members[k] *= $values[i]
-									if k == "l"
-										run $ Table.append(solveSteps, ("\\times", values[i]))
-									end
-								end
+						if not lightSolution
+							// subtract m from both sides, unreduced
+							- do
+								l: $ lhs - s(m)
+								r: $ s(p) - s(m)
 							end
-	
-							if opps[i] == "^2q" or opps[i] == "^2i"
-								- do
-									l:  $ s(name)
-									r:  $ (members.r.root()).reduce()
-									r2: $ (-(members.r.root())).reduce()
-								end
-							elseif opps[i] == "^2c"
-								finalLabel: Pas de solutions.
+						end
+						- do
+							l: $ negx
+							r: $ s(p - m)
+						end
+						- do
+							l: $ s(x)
+							r: $ s(a)
+						end
+					end
+					id: minusOne-$a-$m-$x
+					solveSteps: $solveSteps
+				end
+			end
+		end
+	else
+		@QuestionFactory
+			parameters: do
+				- $Range(-10, 10)
+				if solution == "rationnal"
+					- $Choice(2, 10)
+				else
+					- $Choice(0)
+				end
+				for i in seq(len(opps))
+					- $Range(2, 10)
+				end
+				for i in seq(len(opps))
+					if Table.find(oppsSwitch, opps[i])
+						- $Choice(0, 1)
+					else
+						- $Choice(0)
+					end
+				end
+			end
+			hyperParameters: do
+				- $variableNames[style]
+			end
+			get: macro(a, b, ...values)
+				let x = if solution == "integer"
+					$a
+				elseif solution == "rationnal"
+					if a%b == 0
+						set b += 1
+					end
+					$ s(a)/b
+				end
+
+				let name = $Table.at($values, -1)
+				let left  = $ s(name)
+				let namefactor = 1
+
+				// (plume: only empty is falsy — "false" is a truthy string)
+				let fractionOps = $empty
+				for i in seq(len(opps))
+					if opps[i] == "+x/n" or opps[i] == "-x/n"
+						set fractionOps = true
+					end
+				end
+
+				for i in seq(len(opps))
+					if opps[i] == "%"
+						set x *= $ values[i]
+						set namefactor /=  $values[i]
+					elseif opps[i] == "*"
+						set namefactor *=  $values[i]
+					elseif opps[i] == "^2i"
+						set left = $ left^2
+						set x = $ x^2 + values[i]
+						while solution == "integer" and (x^0.5).floor() == x^0.5
+							set x += 1
+						end
+					elseif opps[i] == "^2q"
+						set left = $ left^2
+						set x = $ x^2
+					elseif opps[i] == "-x"
+						if values[i] - namefactor == 0
+							set values[i] += $namefactor
+						end
+					elseif opps[i] == "+x"
+						if values[i] + namefactor == 0
+							set values[i] -= $namefactor
+						end
+					elseif opps[i] == "-x/n"
+						// The term subtracted is left/n: it cancels the left side
+						// only when the drawn denominator equals the fraction
+						// coefficient built by a preceding % (namefactor = 1/v).
+						let coef = $ 1 / values[i]
+						if coef == namefactor
+							set values[i] += 1
+						end
+					elseif opps[i] == "^2c"
+						set left = $ left^2
+						set x = $ -x.abs()
+					end
+				end
+
+				let right = $ s(x)
+
+				let members = (l:$left, r:$right)
+				for i in seq(len(opps))
+					let order = $values[len(opps)+i]
+					for k, member in items(members)
+						if opps[i] == "+"
+							if order == 1
+								set members[k] = $ members[k] + values[i]
 							else
-								if not lightSolution
+								set members[k] = $ values[i] + members[k]
+							end
+						elseif opps[i] == "+x"
+							if order == 1
+								set members[k] = $ members[k] + values[i] * left
+							else
+								set members[k] = $ (values[i] * left + members[k]).reduce()
+							end
+						elseif opps[i] == "-"
+							if order == 1
+								set members[k] = $ members[k] - values[i]
+							else
+								set members[k] = $ -values[i] + members[k]
+							end
+						elseif opps[i] == "-x"
+							if order == 1
+								set members[k] = $ members[k] - values[i] * left
+							else
+								set members[k] = $ (-values[i] * left + members[k]).reduce()
+							end
+						elseif opps[i] == "+x/n"
+							if order == 1
+								set members[k] = $ members[k] + left / values[i]
+							else
+								set members[k] = $ (left / values[i] + members[k]).reduce()
+							end
+						elseif opps[i] == "-x/n"
+							if order == 1
+								set members[k] = $ members[k] - left / values[i]
+							else
+								set members[k] = $ (members[k] - left / values[i]).reduce()
+							end
+						elseif opps[i] == "*"
+							if order == 1
+								set members[k] = $ members[k] * values[i]
+							else
+								set members[k] = $ values[i] * members[k]
+							end
+						elseif opps[i] == "/" or opps[i] == "%"
+							set members[k] /= $values[i]
+						end
+					end
+				end
+
+				set members.r = $members.r.reduce()
+
+				let ll = $ members.l.reduce()
+
+				// With the +x/n / -x/n operations, reject a draw whose two sides
+				// show the same fraction denominator ("c/2 = 1 + c/2" style —
+				// same denominator on both sides would look artificial); the
+				// denominators come from the crossing between the drawn
+				// denominators and the rational solution a/b.
+				let sharedDenom = $empty
+				if fractionOps
+					let ld = $Table()
+					run $ collectDenoms(ll, ld)
+					let rd = $Table()
+					run $ collectDenoms(members.r, rd)
+					for i in seq(1, len(ld))
+						for j in seq(1, len(rd))
+							if ld[i] == rd[j]
+								set sharedDenom = true
+							end
+						end
+					end
+				end
+
+				if switch
+					set members.l, members.r = ($members.r, $members.l)
+				end
+
+				let solveSteps = $Table()
+				if (ll.kind == "number" and ll.left == 0) or sharedDenom
+					// The left side fully cancels (e.g. +x 3 then -x 4): the
+					// question would read "0 = ..." — reject the draw. Same for
+					// a draw sharing a fraction denominator on both sides.
+				else
+					@Question(eqn)
+						lightSolution: $lightSolution
+						steps: do
+							- do
+								l: $members.l
+								r: $members.r
+							end
+							for i in seq(len(opps), 1, -1)
+								for k, member in items(members)
+									if opps[i] == "+"
+										set members[k] -= $values[i]
+										if k == "l"
+											run $ Table.append(solveSteps, ("-", values[i]))
+										end
+									elseif opps[i] == "+x"
+										set members[k] -= $ values[i] * left
+										if k == "l"
+											run $ Table.append(solveSteps, ("-", values[i] * left))
+										end
+									elseif opps[i] == "-"
+										set members[k] += $values[i]
+										if k == "l"
+											run $ Table.append(solveSteps, ("+", values[i]))
+										end
+									elseif opps[i] == "-x"
+										set members[k] += $ values[i] * left
+										if k == "l"
+											run $ Table.append(solveSteps, ("+", values[i] * left))
+										end
+									elseif opps[i] == "+x/n"
+										set members[k] -= $ left / values[i]
+										if k == "l"
+											run $ Table.append(solveSteps, ("-", left / values[i]))
+										end
+									elseif opps[i] == "-x/n"
+										set members[k] += $ left / values[i]
+										if k == "l"
+											run $ Table.append(solveSteps, ("+", left / values[i]))
+										end
+									elseif opps[i] == "*"
+										set members[k] /= $values[i]
+										if k == "l"
+											run $ Table.append(solveSteps, ("\\div", values[i]))
+										end
+									elseif opps[i] == "/" or opps[i] == "%"
+										set members[k] *= $values[i]
+										if k == "l"
+											run $ Table.append(solveSteps, ("\\times", values[i]))
+										end
+									end
+								end
+		
+								if opps[i] == "^2q" or opps[i] == "^2i"
+									- do
+										l:  $ s(name)
+										r:  $ (members.r.root()).reduce()
+										r2: $ (-(members.r.root())).reduce()
+									end
+								elseif opps[i] == "^2c"
+									finalLabel: Pas de solutions.
+								else
+									if not lightSolution
+										- do
+											l: $members.l
+											r: $members.r
+										end
+									end
+									for k, member in items(members)
+										set members[k] = $members[k].reduce()
+									end
+									if switch and i==1
+										set members.l, members.r = ($members.r, $members.l)
+									end
 									- do
 										l: $members.l
 										r: $members.r
 									end
 								end
-								for k, member in items(members)
-									set members[k] = $members[k].reduce()
-								end
-								if switch and i==1
-									set members.l, members.r = ($members.r, $members.l)
-								end
-								- do
-									l: $members.l
-									r: $members.r
-								end
 							end
 						end
+						id: $a-$b-$repr($opps)-$repr($values)
+						solveSteps: $solveSteps
 					end
-					id: $a-$b-$repr($opps)-$repr($values)
-					solveSteps: $solveSteps
 				end
 			end
 		end
